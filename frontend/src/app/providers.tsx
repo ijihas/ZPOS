@@ -1,42 +1,25 @@
-// App-wide providers: TanStack Query client and a placeholder auth context.
+// App-wide providers: TanStack Query (no retries for 4xx answers) and toasts. The session lives in
+// shared/api/session.ts and needs no provider.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useMemo, useState, type ReactNode } from 'react'
-import { AuthContext, type AuthState } from '@/app/auth'
-import { getAuthToken, setAuthToken } from '@/shared/api/client'
+import type { ReactNode } from 'react'
+import { isApiError } from '@/shared/api/client'
+import { ToastProvider } from '@/shared/ui/Toast'
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      // A 4xx will not change by asking again; network and 5xx errors get one retry.
+      retry: (count, error) => count < 1 && !(isApiError(error) && error.status < 500),
+    },
   },
 })
-
-// Placeholder: real login, refresh and tenant/branch selection come with the auth feature.
-function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(getAuthToken)
-
-  const value = useMemo<AuthState>(
-    () => ({
-      token,
-      isAuthenticated: token !== null,
-      signIn: (next) => {
-        setAuthToken(next)
-        setToken(next)
-      },
-      signOut: () => {
-        setAuthToken(null)
-        setToken(null)
-      },
-    }),
-    [token],
-  )
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
 
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <ToastProvider>{children}</ToastProvider>
     </QueryClientProvider>
   )
 }

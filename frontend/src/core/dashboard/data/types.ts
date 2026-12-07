@@ -1,33 +1,45 @@
-// Dashboard data shapes; names mirror the backend (/api/companies/mine, /api/modules) so the mock can be swapped.
-export type BusinessType = 'Retail' | 'RetailAndDistribution' | 'Restaurant' | 'Laundry' | 'Gym' | 'Other'
+// Shapes of /api/companies/mine and /api/modules (see backend MyCompanyResponse, ModuleResponse).
+export type BusinessType = 'Laundry' | 'Supermarket' | 'Restaurant' | 'Gym' | 'VanSales'
 
-export type Plan = 'Free' | 'Basic' | 'Professional' | 'Enterprise'
+export type TaxMode = 'None' | 'IndiaGST' | 'GCCVAT'
 
 export type CompanyStatus = 'Active' | 'Suspended'
 
 export type ModuleStatus = 'NotEnabled' | 'Active' | 'Disabled'
 
-export type AppTint = 'blue' | 'orange' | 'teal' | 'purple' | 'red' | 'green'
-
-export type AppIcon = 'shopping-cart' | 'utensils' | 'washing-machine' | 'dumbbell' | 'concierge-bell' | 'truck' | 'users'
+export type SubscriptionSummary = {
+  planKey: string
+  planName: string
+  status: 'Trial' | 'Active' | 'PastDue' | 'Cancelled'
+  startsAt: string
+  endsAt: string | null
+  daysLeft: number | null
+}
 
 export type Company = {
   id: string
   name: string
   code: string
-  logoUrl?: string
   businessType: BusinessType
-  plan: Plan
+  country: string
+  currency: string
+  timezone: string
+  taxMode: TaxMode
   status: CompanyStatus
+  logoUrl: string | null
+  defaultLanguage: string
+  role: string
   activeAppCount: number
   activeUserCount: number
+  subscription: SubscriptionSummary | null
 }
 
-/** An application from the catalogue with its status for one company. Name/description come from i18n (apps.<key>). */
+/** An application with its status for the selected company. Name/description come from i18n (apps.<key>). */
 export type AppModule = {
   key: string
-  icon: AppIcon
-  tint: AppTint
   requiresKeys: string[]
+  isComingSoon: boolean
+  includedInPlan: boolean
   status: ModuleStatus
+  enabledAt: string | null
 }

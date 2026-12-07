@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function OrdersPage() {
-  return <PagePlaceholder title="Orders" note="Order history, refunds and voids will appear here." />
+  return <PagePlaceholder titleKey="placeholders.orders" />
 }

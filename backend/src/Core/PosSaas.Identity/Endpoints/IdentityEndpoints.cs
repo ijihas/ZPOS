@@ -30,6 +30,10 @@ internal static class IdentityEndpoints
                 return TypedResults.NoContent();
             })
             .AllowAnonymous();
+        // Phase 2 stub: always 202 for a well-formed email; the reset email comes with the mail service.
+        auth.MapPost("/forgot-password", async (ForgotPasswordRequest request, PasswordResetService service, CancellationToken ct) =>
+                await service.RequestResetAsync(request, ct) is { IsFailure: true } failed ? failed.Error.ToProblem() : (IResult)TypedResults.Accepted((string?)null))
+            .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
         auth.MapPost("/select-company", async (SelectCompanyRequest request, AuthService service, CancellationToken ct) =>
                 (await service.SelectCompanyAsync(request, ct)).ToHttp())
             .RequireAuthorization();

@@ -1,19 +1,29 @@
 // Full-width app bar: logo + breadcrumb on the start side; search, notifications, help, language and user on the end.
 import { CircleHelp, Search, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { IconButton } from './IconButton'
 import { LanguageSwitch } from './LanguageSwitch'
 import { NotificationBell } from './NotificationBell'
-import { UserMenu } from './UserMenu'
+import { UserMenu, type UserMenuItem } from './UserMenu'
 
 /** When given, the top bar shows a search box wired to this value (the launcher uses it to search applications). */
 export type TopBarSearch = { value: string; onChange: (value: string) => void; placeholder: string }
 
-type Props = { userName: string; unreadNotifications: number; current: string; search?: TopBarSearch }
+export type TopBarUser = { name: string; onSelect: (item: UserMenuItem) => void }
 
-export function TopBar({ userName, unreadNotifications, current, search }: Props) {
+type Props = {
+  user: TopBarUser
+  current: string
+  search?: TopBarSearch
+  /** Company + branch switcher shown after the breadcrumb (inside a company). */
+  context?: ReactNode
+  /** Unread notifications; the notifications API arrives with a later phase, so this defaults to 0. */
+  unreadNotifications?: number
+}
+
+export function TopBar({ user, current, search, context, unreadNotifications = 0 }: Props) {
   const { t } = useTranslation()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -39,6 +49,8 @@ export function TopBar({ userName, unreadNotifications, current, search }: Props
           </ol>
         </nav>
 
+        {context && <div className="flex min-w-0 items-center gap-2">{context}</div>}
+
         <div className="ms-auto flex items-center gap-1 sm:gap-2">
           {search ? (
             <>
@@ -63,7 +75,7 @@ export function TopBar({ userName, unreadNotifications, current, search }: Props
           <div className="md:hidden">
             <LanguageSwitch compact />
           </div>
-          <UserMenu name={userName} />
+          <UserMenu name={user.name} onSelect={user.onSelect} />
         </div>
       </div>
       {search && mobileOpen && (

@@ -53,6 +53,7 @@ In Development the API seeds these accounts at startup (`Seed` section of `appse
 - Platform admin: `/api/admin/companies`, `/api/admin/stats`, `/api/admin/plans`.
 
 A login returns a user token; call `select-company` to get a company token (needed by everything under "Company admin").
+- Phase 2 adds `POST /api/auth/forgot-password` (accepts any well-formed email; no email is sent yet).
 
 ## 3. Frontend (frontend/)
 ```bash
@@ -61,6 +62,7 @@ npm install
 npm run dev                   # http://localhost:5173 — /api and /hubs are proxied to :5045
 npm run build                 # type-check + production build
 ```
+Open http://localhost:5173, sign up and follow the onboarding wizard, or sign in with a seed account above. "Switch user" in the sidebar opens the POS PIN screen.
 
 ## Layout
 ```

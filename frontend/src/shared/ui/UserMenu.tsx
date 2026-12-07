@@ -3,7 +3,9 @@ import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-type Props = { name: string; onSelect?: (item: 'profile' | 'settings' | 'signOut') => void }
+export type UserMenuItem = 'profile' | 'settings' | 'signOut'
+
+type Props = { name: string; onSelect?: (item: UserMenuItem) => void }
 
 const initials = (name: string) =>
   name

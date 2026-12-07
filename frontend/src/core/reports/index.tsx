@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function ReportsPage() {
-  return <PagePlaceholder title="Reports" note="Sales and module reports will appear here." />
+  return <PagePlaceholder titleKey="placeholders.reports" />
 }

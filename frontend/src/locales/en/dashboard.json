@@ -18,7 +18,8 @@
   "welcome": {
     "title": "Welcome back, {{name}}",
     "subtitle": "Select your company and choose an application to continue.",
-    "today": "Today"
+    "today": "Today",
+    "titleAnonymous": "Welcome back"
   },
   "company": {
     "title": "Choose a Company",
@@ -34,27 +35,25 @@
     "activeUsers": "active users",
     "emptyTitle": "You don't belong to any company yet",
     "emptyBody": "Create your first company to start using BusinessHub applications.",
-    "openedLog": "Opening company"
+    "noPlan": "No plan",
+    "trialDaysLeft_one": "{{plan}} · {{count}} day left",
+    "trialDaysLeft_other": "{{plan}} · {{count}} days left",
+    "yourRole": "Your role",
+    "suspendedNotice": "This company is suspended. Contact support to reactivate it."
   },
   "businessTypes": {
-    "Retail": "Retail",
-    "RetailAndDistribution": "Retail and Distribution",
-    "Restaurant": "Restaurant",
     "Laundry": "Laundry",
+    "Supermarket": "Supermarket",
+    "Restaurant": "Restaurant",
     "Gym": "Gym",
-    "Other": "Other"
-  },
-  "plans": {
-    "Free": "Free",
-    "Basic": "Basic",
-    "Professional": "Professional",
-    "Enterprise": "Enterprise"
+    "VanSales": "Van sales"
   },
   "status": {
     "Active": "Active",
     "Suspended": "Suspended",
     "NotEnabled": "Not enabled",
-    "Disabled": "Disabled"
+    "Disabled": "Disabled",
+    "ComingSoon": "Coming soon"
   },
   "apps": {
     "title": "Applications",
@@ -95,22 +94,11 @@
     "crm": {
       "name": "CRM",
       "description": "Leads, contacts and sales pipelines"
-    }
-  },
-  "create": {
-    "title": "Create a new company",
-    "body": "Name the company and choose the applications it will use. They are enabled as soon as the company is created.",
-    "nameLabel": "Company name",
-    "namePlaceholder": "e.g. Iron Fitness Club",
-    "nameRequired": "Enter a company name.",
-    "appsLabel": "Applications",
-    "appsHint": "Choose one or more.",
-    "appsRequired": "Choose at least one application.",
-    "includes": "Includes {{name}}",
-    "cancel": "Cancel",
-    "submit": "Create company",
-    "creating": "Creating…",
-    "failed": "Could not create the company. Please try again."
+    },
+    "otherTitle": "More applications",
+    "enable": "Enable",
+    "enabled": "{{name}} is now enabled.",
+    "notInPlan": "Not in your plan"
   },
   "appPage": {
     "back": "Back to Application Launcher",
@@ -119,5 +107,30 @@
   "common": {
     "close": "Close",
     "ok": "OK"
+  },
+  "roles": {
+    "Owner": "Owner",
+    "Manager": "Manager",
+    "Cashier": "Cashier",
+    "Waiter": "Waiter",
+    "Staff": "Staff"
+  },
+  "shell": {
+    "navigation": "Main navigation",
+    "company": "Company",
+    "branch": "Branch",
+    "headOffice": "Head office",
+    "applications": "Applications",
+    "business": "Business",
+    "administration": "Administration",
+    "switchUser": "Switch user",
+    "backOffice": "Back office",
+    "online": "Online",
+    "offline": "Offline — changes will sync later",
+    "nav": {
+      "customers": "Customers",
+      "reports": "Reports",
+      "settings": "Settings"
+    }
   }
 }

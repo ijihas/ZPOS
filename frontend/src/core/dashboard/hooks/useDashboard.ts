@@ -1,33 +1,49 @@
-// TanStack Query hooks over dashboardApi; components use these, never the API module directly.
+// TanStack Query hooks for companies and modules; components use these, never the API module directly.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createCompany, getAppCatalogue, getCompanyModules, getMyCompanies } from '../data/dashboardApi'
+import { useSession } from '@/shared/api/session'
+import { disableModule, enableModule, getCompanyModules, getMyCompanies } from '../data/dashboardApi'
 
 export const dashboardKeys = {
-  companies: ['dashboard', 'companies'] as const,
-  catalogue: ['dashboard', 'catalogue'] as const,
-  modules: (companyId: string) => ['dashboard', 'modules', companyId] as const,
+  companies: ['companies', 'mine'] as const,
+  modules: (companyId: string | null | undefined) => ['modules', companyId] as const,
 }
 
 export function useMyCompanies() {
-  return useQuery({ queryKey: dashboardKeys.companies, queryFn: getMyCompanies })
+  const session = useSession()
+  return useQuery({ queryKey: dashboardKeys.companies, queryFn: getMyCompanies, enabled: !!session })
 }
 
-export function useCompanyModules(companyId: string | undefined) {
+/** The company of the current token, from the "mine" list. */
+export function useCurrentCompany() {
+  const session = useSession()
+  const companies = useMyCompanies()
+  return { ...companies, data: companies.data?.find((c) => c.id === session?.companyId) }
+}
+
+/** Modules need a company token; the query follows the selected company. */
+export function useCompanyModules() {
+  const session = useSession()
   return useQuery({
-    queryKey: dashboardKeys.modules(companyId ?? ''),
-    queryFn: () => getCompanyModules(companyId!),
-    enabled: !!companyId,
+    queryKey: dashboardKeys.modules(session?.companyId),
+    queryFn: getCompanyModules,
+    enabled: !!session?.companyId,
   })
 }
 
-export function useAppCatalogue(enabled: boolean) {
-  return useQuery({ queryKey: dashboardKeys.catalogue, queryFn: getAppCatalogue, enabled, staleTime: Infinity })
+export function useActiveModuleKeys(): Set<string> | undefined {
+  const modules = useCompanyModules()
+  return modules.data ? new Set(modules.data.filter((m) => m.status === 'Active').map((m) => m.key)) : undefined
 }
 
-export function useCreateCompany() {
+export function useToggleModule() {
   const queryClient = useQueryClient()
+  const session = useSession()
   return useMutation({
-    mutationFn: createCompany,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardKeys.companies }),
+    mutationFn: ({ key, enable }: { key: string; enable: boolean }) => (enable ? enableModule(key) : disableModule(key)),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.modules(session?.companyId) }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.companies }),
+      ]),
   })
 }

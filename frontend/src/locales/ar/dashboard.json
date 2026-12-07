@@ -18,7 +18,8 @@
   "welcome": {
     "title": "مرحبًا بعودتك، {{name}}",
     "subtitle": "اختر شركتك ثم اختر تطبيقًا للمتابعة.",
-    "today": "اليوم"
+    "today": "اليوم",
+    "titleAnonymous": "مرحبًا بعودتك"
   },
   "company": {
     "title": "اختر شركة",
@@ -34,27 +35,29 @@
     "activeUsers": "مستخدمين نشطين",
     "emptyTitle": "لست عضوًا في أي شركة بعد",
     "emptyBody": "أنشئ شركتك الأولى لتبدأ باستخدام تطبيقات BusinessHub.",
-    "openedLog": "جارٍ فتح الشركة"
+    "noPlan": "بلا باقة",
+    "trialDaysLeft_zero": "{{plan}} · انتهت الفترة",
+    "trialDaysLeft_one": "{{plan}} · بقي يوم واحد",
+    "trialDaysLeft_two": "{{plan}} · بقي يومان",
+    "trialDaysLeft_few": "{{plan}} · بقيت {{count}} أيام",
+    "trialDaysLeft_many": "{{plan}} · بقي {{count}} يومًا",
+    "trialDaysLeft_other": "{{plan}} · بقي {{count}} يوم",
+    "yourRole": "دورك",
+    "suspendedNotice": "هذه الشركة موقوفة. تواصل مع الدعم لإعادة تفعيلها."
   },
   "businessTypes": {
-    "Retail": "تجزئة",
-    "RetailAndDistribution": "تجزئة وتوزيع",
-    "Restaurant": "مطعم",
     "Laundry": "مغسلة",
+    "Supermarket": "سوبرماركت",
+    "Restaurant": "مطعم",
     "Gym": "نادٍ رياضي",
-    "Other": "أخرى"
-  },
-  "plans": {
-    "Free": "مجانية",
-    "Basic": "أساسية",
-    "Professional": "احترافية",
-    "Enterprise": "للمؤسسات"
+    "VanSales": "مبيعات متنقلة"
   },
   "status": {
     "Active": "نشط",
     "Suspended": "موقوف",
     "NotEnabled": "غير مفعّل",
-    "Disabled": "معطّل"
+    "Disabled": "معطّل",
+    "ComingSoon": "قريبًا"
   },
   "apps": {
     "title": "التطبيقات",
@@ -103,22 +106,11 @@
     "crm": {
       "name": "إدارة علاقات العملاء",
       "description": "العملاء المحتملون وجهات الاتصال ومسارات المبيعات"
-    }
-  },
-  "create": {
-    "title": "إنشاء شركة جديدة",
-    "body": "أدخل اسم الشركة واختر التطبيقات التي ستستخدمها. تُفعَّل فور إنشاء الشركة.",
-    "nameLabel": "اسم الشركة",
-    "namePlaceholder": "مثال: نادي آيرون للياقة",
-    "nameRequired": "أدخل اسم الشركة.",
-    "appsLabel": "التطبيقات",
-    "appsHint": "اختر تطبيقًا واحدًا أو أكثر.",
-    "appsRequired": "اختر تطبيقًا واحدًا على الأقل.",
-    "includes": "يشمل {{name}}",
-    "cancel": "إلغاء",
-    "submit": "إنشاء الشركة",
-    "creating": "جارٍ الإنشاء…",
-    "failed": "تعذّر إنشاء الشركة. حاول مرة أخرى."
+    },
+    "otherTitle": "تطبيقات أخرى",
+    "enable": "تفعيل",
+    "enabled": "تم تفعيل {{name}}.",
+    "notInPlan": "غير مشمول في باقتك"
   },
   "appPage": {
     "back": "العودة إلى مشغّل التطبيقات",
@@ -127,5 +119,30 @@
   "common": {
     "close": "إغلاق",
     "ok": "حسنًا"
+  },
+  "roles": {
+    "Owner": "المالك",
+    "Manager": "المدير",
+    "Cashier": "أمين الصندوق",
+    "Waiter": "النادل",
+    "Staff": "موظف"
+  },
+  "shell": {
+    "navigation": "التنقل الرئيسي",
+    "company": "الشركة",
+    "branch": "الفرع",
+    "headOffice": "المكتب الرئيسي",
+    "applications": "التطبيقات",
+    "business": "الأعمال",
+    "administration": "الإدارة",
+    "switchUser": "تبديل المستخدم",
+    "backOffice": "لوحة الإدارة",
+    "online": "متصل",
+    "offline": "غير متصل — ستتم مزامنة التغييرات لاحقًا",
+    "nav": {
+      "customers": "العملاء",
+      "reports": "التقارير",
+      "settings": "الإعدادات"
+    }
   }
 }

@@ -190,3 +190,33 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - With `Seed:DemoData` it also creates "Fresh Clean Laundry": India, two branches, a manager, a cashier and a staff member.
   - The seeder is idempotent.
 - **Consequences:** the development passwords in `appsettings.Development.json` are placeholders for local use only. In other environments, set the admin through user-secrets or environment variables.
+
+## D-017: The frontend session lives in localStorage and is refreshed by the API client
+- **Date / phase:** 7 Dec 2026, Phase 2.
+- **Context:** the API issues a 15-minute access token and a rotating refresh token (D-010). The UI must survive reloads and keep tabs in step.
+- **Decision:**
+  - The whole `AuthTokensResponse` is the session, stored under `possaas.session` and read through `useSyncExternalStore`; other tabs follow through the `storage` event.
+  - The API client refreshes when the access token has under 30 seconds left, and once more after a 401. Refreshes are single-flight, so parallel requests share one rotation (a second rotation would trip reuse detection).
+  - A failed refresh clears the session, and the route guards send the user to `/login`.
+- **Consequences:** a script that runs on the page could read the tokens. This is acceptable for now. Moving the refresh token to an httpOnly cookie is a later hardening step that needs an API change.
+
+## D-018: Switching company or branch clears the query cache
+- **Date / phase:** 7 Dec 2026, Phase 2.
+- **Context:** company and branch are part of the token, not of each URL, so cached data from the previous scope would be wrong.
+- **Decision:** a switch calls `POST /api/auth/select-company`, then clears the TanStack Query cache and stores the new session. Login, sign-up, PIN login and logout clear the cache too.
+- **Consequences:** every switch refetches. Query keys don't need a company id.
+
+## D-019: The launcher lists active apps first, then "More applications"
+- **Date / phase:** 7 Dec 2026, Phase 2.
+- **Context:** the spec asks for module cards marked Active, Not enabled or Coming soon. Earlier feedback asked that apps that aren't enabled not crowd the launcher.
+- **Decision:** the main grid shows only Active apps. Every other app appears below in a separate "More applications" section, either Not enabled (with an Enable button for users with `modules.manage`) or Coming soon. Opening a Coming-soon app's URL shows "coming soon", not "not enabled".
+- **Consequences:** if the second section is unwanted, it is one component (`ApplicationsGrid`) to remove.
+
+## D-020: Phase 2 stubs
+- **Date / phase:** 7 Dec 2026, Phase 2.
+- **Decision:**
+  - `POST /api/auth/forgot-password` validates the email and always returns 202 without revealing whether the account exists. No email is sent until a mail service exists.
+  - The notifications bell shows 0 until the notifications feature exists.
+  - The company profile is read-only. Editing it comes with company settings in Phase 3.
+  - "Profile" in the user menu opens Settings for now.
+- **Consequences:** each stub is marked with a TODO in code and listed in the Phase 2 section of `GAP_REPORT.md`.

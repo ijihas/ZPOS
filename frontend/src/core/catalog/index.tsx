@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function CatalogPage() {
-  return <PagePlaceholder title="Catalog" note="Products, categories and prices will be managed here." />
+  return <PagePlaceholder titleKey="placeholders.catalog" />
 }

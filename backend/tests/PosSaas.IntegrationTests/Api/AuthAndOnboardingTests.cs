@@ -106,6 +106,18 @@ public class AuthAndOnboardingTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Forgot_password_accepts_any_well_formed_email_without_revealing_accounts()
+    {
+        var email = UniqueEmail();
+        await _api.SignupAsync(email);
+
+        Assert.Equal(HttpStatusCode.Accepted, (await _api.PostAsync("/api/auth/forgot-password", new { email })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await _api.PostAsync("/api/auth/forgot-password", new { email = UniqueEmail() })).StatusCode);
+        await AssertProblemAsync(await _api.PostAsync("/api/auth/forgot-password", new { email = "not-an-email" }),
+            HttpStatusCode.BadRequest, "validation.failed");
+    }
+
+    [Fact]
     public async Task Access_token_lives_fifteen_minutes()
     {
         var signup = await _api.SignupAsync(UniqueEmail());

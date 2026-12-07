@@ -22,7 +22,7 @@ Phase 0 fixed these structural conflicts:
 - The architecture rules now have tests.
 
 Phase 1 resolved the two recorded conflicts on the backend:
-- **Create-company form.** `POST /api/companies` now takes one business type plus country, currency, timezone and tax number; only Laundry is accepted. The form itself is Phase 2.
+- **Create-company form.** `POST /api/companies` now takes one business type plus country, currency, timezone and tax number; only Laundry is accepted. Phase 2 built the onboarding wizard for it.
 - **Plans.** The `SubscriptionPlan` enum is gone; plans and subscriptions are entities in the new Subscriptions module (D-011).
 
 ---
@@ -48,7 +48,7 @@ Phase 1 resolved the two recorded conflicts on the backend:
 |---|---|---|
 | 4.1 Sign-up fields (name, email, phone, password, language) | ✅ | `POST /api/auth/signup`. |
 | 4.1 First company + **head office auto-created** | ✅ | `POST /api/companies` creates the company, head office `BR1`, five system roles and the Owner membership, enables the business type's app and starts a 14-day trial, in one save. |
-| 4.1 **Create-company form** | ✅ API / ❌ UI | API done (business type, country with currency/timezone/tax defaults, tax number; non-Laundry types return `company.business_type_coming_soon`). The frontend `CreateCompanyModal` still offers several apps; Phase 2 replaces it. |
+| 4.1 **Create-company form** | ✅ | API (business type, country with currency/timezone/tax defaults, tax number; non-Laundry types return `company.business_type_coming_soon`). Phase 2 replaced `CreateCompanyModal` with the onboarding wizard (Laundry only; other types "Coming soon"). |
 | 4.2 User | ✅ | FullName, Email or Username, Phone, PasswordHash (optional for PIN-only staff), PreferredLanguage, IsPlatformAdmin, Status. |
 | 4.2 Company | ✅ | Country, Currency, Timezone, TaxRegistrationNo, TaxMode, SuspensionReason, CreatedByUserId; BusinessType is Laundry/Supermarket/Restaurant/Gym/VanSales. |
 | 4.2 Branch | ✅ | Name, Code (unique per company), Address, Phone, Status, IsHeadOffice; exactly one head office (index + `set-head-office`). |
@@ -104,11 +104,11 @@ Phase 1 resolved the two recorded conflicts on the backend:
 | Compact scale, colours, radii | ✅ | Done in the earlier compact pass (body 13 px, top bar 56 px, buttons 36 px, grid gap 16 px, tokens in `index.css`). |
 | Motion respects reduced motion | ✅ | `useReducedMotion` in launcher components and `Modal`. |
 | Logical Tailwind classes / RTL | ✅ | Launcher and shared UI use `ms/me/ps/pe/start/end`; checked at 1366 px in Arabic. |
-| Launcher module cards: Active / Not enabled / **Coming soon** | ⚠️ | The launcher now shows **only enabled apps** and has no "Coming soon" state; the mock company shows Supermarket/Restaurant/Van Sales as active. Phase 2 must add a Coming-soon state, as the API now returns `isComingSoon`. |
-| Mock data layer | ⚠️ | `core/dashboard/data/*` is a mock; Phase 2 replaces it with the API. |
-| Old scaffold routes | ⚠️ | `app/modules.ts`, `modules/supermarket`, `modules/restaurant` (incl. kitchen/waiter pages) and the `AdminLayout` sidebar are pre-spec scaffolding. Phase 2 removes or replaces them with the module-driven sidebar. They are harmless placeholders until then. |
+| Launcher module cards: Active / Not enabled / Coming soon | ✅ | Phase 2: active apps first, the rest under "More applications" (D-019). |
+| Mock data layer | ✅ | Phase 2 replaced it with the API. |
+| Old scaffold routes | ✅ | Phase 2 removed `app/modules.ts` and `AdminLayout`; the sidebar comes from active modules and permissions. Restaurant/supermarket pages remain as Coming-soon placeholders. |
 | POS touch targets (44 px) and shortcuts | ❌ | Phase 5. |
-| Auth screens, onboarding, route guards, toasts, forms (react-hook-form + zod) | ❌ | Phase 2 (`/login` is a placeholder page). |
+| Auth screens, onboarding, route guards, toasts, forms (react-hook-form + zod) | ✅ | Phase 2. |
 
 ## 8. Non-functional requirements (section 9)
 
@@ -118,7 +118,7 @@ Phase 1 resolved the two recorded conflicts on the backend:
 | Indexes on TenantId + filters | ✅ (partial) | `TenantId` index on every BaseEntity; filter indexes come with each feature. |
 | Hashed passwords | ✅ | ASP.NET Core Identity `PasswordHasher<User>`. |
 | Rate-limited login, refresh rotation | ✅ | Fixed window per IP (`RateLimiting:Auth`); rotation with reuse detection (D-010). |
-| CORS locked to frontend origin | ❌ | No CORS policy yet (dev uses the Vite proxy). Add when the frontend calls the API directly (Phase 2). |
+| CORS locked to frontend origin | ❌ | No CORS policy yet (dev uses the Vite proxy). The Phase 2 frontend still calls the API through the Vite proxy (same origin); add the policy with deployment. |
 | Secrets from configuration / user-secrets | ⚠️ | `appsettings*.json` contain **placeholder** JWT keys and the local docker Postgres password. Move real values to user-secrets or environment variables before any non-local deployment. |
 | Soft delete for master data; orders never hard-deleted | 🔧 | Any `Remove()` of a `BaseEntity` becomes `IsDeleted = true`. Cancel/void with reason comes with orders (Phase 5–6). |
 | Structured logging (Serilog) | 🔧 | `Serilog.AspNetCore`, configured from the `Serilog` section, with request logging. |
@@ -185,3 +185,45 @@ Phase 1 resolved the two recorded conflicts on the backend:
 - **Tests:**
   - unit tests for codes, countries, business types, PIN policy, staff rules and the permission catalogue;
   - HTTP integration tests (shared `ApiFixture`) for onboarding, refresh rotation and reuse, tenant isolation, plan limits, permissions, branch access, deactivation, PIN lockout, platform admin, audit entries, rate limiting, localized errors and the demo seed.
+
+## 11. Phase 2 changes (for review)
+
+- **Auth screens:**
+  - sign up, log in (email or username), and forgot password (stub, D-020);
+  - token refresh in the API client and logout (D-017).
+  - A signed-in user who opens `/login` goes to the launcher. A sign-up continues to onboarding.
+- **Onboarding wizard:**
+  - Steps: company details → country, currency, timezone and tax → done.
+  - Only Laundry can be picked; the other business types show "Coming soon".
+  - Picking a country fills in its currency and timezone.
+- **Launcher:**
+  - Company selector, create company (goes to onboarding), and a summary row: business type, plan and trial days left, role, active apps.
+  - App cards marked Active, Not enabled or Coming soon (D-019).
+- **App shell:**
+  - Top bar with company and branch switchers (D-018), notifications bell (0, D-020), EN/AR switch and user menu.
+  - Sidebar built from active modules and permissions, with "Switch user" to the PIN screen.
+- **Settings:**
+  - Company profile (read-only).
+  - Branches: add, edit, delete, set head office, plan limit.
+  - Staff & access: add by email or username, edit role and branches, set PIN, deactivate and reactivate.
+  - Roles & permissions, Applications (enable/disable), and Subscription (read-only, with usage bars).
+  - Every tab is behind its permission.
+- **POS PIN switch:**
+  - user tiles, a keypad and keyboard entry;
+  - wrong-PIN and lockout messages;
+  - opens the first active app.
+- **Route guards:** signed in, company selected, module active (with a separate "coming soon" message), permission present; plus a 404 page.
+- **Shared frontend pieces:**
+  - form fields wired to react-hook-form + zod, with server field errors and conflict codes shown on their fields;
+  - toasts, confirm dialog, skeletons and empty states;
+  - Intl date formatting in the company timezone.
+- **i18n:** new `common`, `auth`, `onboarding` and `settings` namespaces in en and ar, including Arabic plural forms.
+- **Removed:** the mock data layer, `CreateCompanyModal`, `app/auth.ts`, `app/modules.ts` and `AdminLayout`.
+- **Backend:** `POST /api/auth/forgot-password` (stub) with an integration test.
+- **Verified:** a headless-browser walk through sign-up → onboarding → launcher → settings (branch, staff with PIN, role permissions) → Arabic RTL → PIN switch → sign-out → seeded owner login.
+- **Not done in Phase 2:**
+  - no reset email;
+  - no notifications API;
+  - profile editing is Phase 3;
+  - no frontend unit-test runner (the checks were the type-checked build, oxlint and the browser walk);
+  - platform-admin UI is Phase 9.

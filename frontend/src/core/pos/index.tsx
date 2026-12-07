@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function PosPage() {
-  return <PagePlaceholder title="Point of sale" note="Product grid, cart and checkout will live here." />
+  return <PagePlaceholder titleKey="placeholders.pos" />
 }

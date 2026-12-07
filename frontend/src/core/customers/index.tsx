@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function CustomersPage() {
-  return <PagePlaceholder title="Customers" note="Customer list and profiles will appear here." />
+  return <PagePlaceholder titleKey="placeholders.customers" />
 }

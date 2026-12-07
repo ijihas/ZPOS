@@ -1,4 +1,4 @@
-// "Choose a Company" card: picker + actions, then the selected company's summary row.
+// "Choose a Company" card: picker + actions, then the selected company's summary row (type, plan/trial, role, apps).
 import { motion } from 'framer-motion'
 import { Plus, Users } from 'lucide-react'
 import { useId } from 'react'
@@ -15,9 +15,11 @@ type Props = {
   onSelect: (companyId: string) => void
   onOpen: (company: Company) => void
   onCreate: () => void
+  /** True while the chosen company is being selected (token exchange). */
+  switching?: boolean
 }
 
-export function CompanyCard({ companies, selected, loading, onSelect, onOpen, onCreate }: Props) {
+export function CompanyCard({ companies, selected, loading, onSelect, onOpen, onCreate, switching }: Props) {
   const { t } = useTranslation()
   const titleId = useId()
   const fadeUp = useFadeUp()
@@ -31,7 +33,7 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <CompanySelect companies={companies} selectedId={selected?.id} onSelect={onSelect} disabled={loading} />
           <div className="flex flex-wrap gap-3">
-            <Button variant="outline" className="flex-1 sm:flex-none" disabled={!selected} onClick={() => selected && onOpen(selected)}>
+            <Button variant="outline" className="flex-1 sm:flex-none" disabled={!selected || switching || selected.status !== 'Active'} onClick={() => selected && onOpen(selected)}>
               {t('company.open')}
             </Button>
             <Button className="flex-1 sm:flex-none" onClick={onCreate}>
@@ -42,7 +44,7 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
         </div>
       </div>
 
-      <div className="px-4 py-5 sm:px-6">{loading || !selected ? <CompanyRowSkeleton /> : <CompanyRow company={selected} />}</div>
+      <div className="px-4 py-5 sm:px-6">{loading || switching || !selected ? <CompanyRowSkeleton /> : <CompanyRow company={selected} />}</div>
     </motion.section>
   )
 }
@@ -50,9 +52,17 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
 function CompanyRow({ company }: { company: Company }) {
   const { t } = useTranslation()
 
+  const subscription = company.subscription
+  const plan = !subscription
+    ? t('company.noPlan')
+    : subscription.status === 'Trial' && subscription.daysLeft != null
+      ? t('company.trialDaysLeft', { plan: subscription.planName, count: subscription.daysLeft })
+      : subscription.planName
+
   const facts = [
     { label: t('company.businessType'), value: t(`businessTypes.${company.businessType}`) },
-    { label: t('company.plan'), value: t(`plans.${company.plan}`) },
+    { label: t('company.plan'), value: plan },
+    { label: t('company.yourRole'), value: t(`roles.${company.role}`, { defaultValue: company.role }) },
     { label: t('company.activeApps'), value: String(company.activeAppCount) },
   ]
 
@@ -66,7 +76,7 @@ function CompanyRow({ company }: { company: Company }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:flex xl:gap-0">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 xl:flex xl:gap-0">
         {facts.map((fact) => (
           <div key={fact.label} className="xl:border-s xl:border-line xl:px-6">
             <dt className="text-[11px] text-muted">{fact.label}</dt>
@@ -76,15 +86,12 @@ function CompanyRow({ company }: { company: Company }) {
       </dl>
 
       <div className="flex flex-wrap items-center gap-3 xl:ms-auto">
-        <button
-          type="button"
-          className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] text-ink transition-colors hover:bg-gray-50"
-        >
+        <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] text-ink">
           <Users size={14} strokeWidth={1.75} aria-hidden="true" className="text-muted" />
           <span>
             <strong className="font-semibold">{company.activeUserCount}</strong> {t('company.activeUsers')}
           </span>
-        </button>
+        </span>
         <StatusBadge tone={company.status === 'Active' ? 'success' : 'warning'} label={t(`status.${company.status}`)} />
       </div>
     </div>

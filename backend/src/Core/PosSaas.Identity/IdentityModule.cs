@@ -28,6 +28,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<CompanyAccessService>();
         services.AddScoped<TokenIssuer>();
         services.AddScoped<AuthService>();
+        services.AddScoped<PasswordResetService>();
         services.AddScoped<StaffService>();
         services.AddScoped<RoleService>();
         services.AddScoped<ICompanyMembershipDirectory, CompanyMembershipDirectory>();

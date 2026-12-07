@@ -40,3 +40,21 @@ body,
 body {
   @apply bg-white text-[13px] text-ink antialiased;
 }
+
+/* Toast entrance: fade + 8px rise; none when reduced motion is preferred. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-in {
+    animation: none;
+  }
+}
