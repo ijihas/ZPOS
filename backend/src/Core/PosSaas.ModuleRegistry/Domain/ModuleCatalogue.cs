@@ -1,6 +1,5 @@
 // Seed data for the module catalogue. Laundry is the MVP module; the rest are "Coming soon" stubs (spec 1, 7).
-// MinimumPlan values are placeholders until the Plan entity replaces them (Phase 1).
-using PosSaas.Tenancy.Domain;
+// Which apps a company may enable is decided by its plan (Plan.AllowedModuleKeys), not here.
 
 namespace PosSaas.ModuleRegistry.Domain;
 
@@ -27,7 +26,7 @@ public static class ModuleCatalogue
 
     private static ModuleDefinition Define(
         int order, string key, string name, string icon, string color,
-        string[]? requires = null, SubscriptionPlan minimumPlan = SubscriptionPlan.Free, bool comingSoon = false) => new()
+        string[]? requires = null, bool comingSoon = false) => new()
     {
         Key = key,
         Name = name,
@@ -36,7 +35,6 @@ public static class ModuleCatalogue
         Icon = icon,
         Color = color,
         RequiresKeys = requires ?? [],
-        MinimumPlan = minimumPlan,
         SortOrder = order,
         IsComingSoon = comingSoon,
     };

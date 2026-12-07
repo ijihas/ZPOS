@@ -3,7 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.ModuleRegistry.Domain;
 using PosSaas.SharedKernel;
-using PosSaas.Tenancy.Domain;
+using PosSaas.SharedKernel.Auditing;
+using PosSaas.Tenancy.Application;
 
 namespace PosSaas.ModuleRegistry.Application;
 
@@ -15,25 +16,26 @@ public sealed record ModuleResponse(
     string Icon,
     string Color,
     string[] RequiresKeys,
-    SubscriptionPlan MinimumPlan,
     bool IsComingSoon,
+    bool IncludedInPlan,
     ModuleStatus Status,
     DateTime? EnabledAt);
 
-public sealed class ModuleService(AppDbContext db, ITenantContext context)
+public sealed class ModuleService(AppDbContext db, ITenantContext context, ICompanySubscriptions subscriptions, IAuditLog audit)
 {
-    public static readonly Error NotFound = new("module.not_found", "Unknown module.");
+    public static readonly Error NotFound = Error.NotFound("module.not_found", "Unknown module.");
 
     public async Task<List<ModuleResponse>> ListAsync(CancellationToken ct)
     {
         var catalogue = await db.Set<ModuleDefinition>().OrderBy(d => d.SortOrder).ToListAsync(ct);
         var states = await db.Set<CompanyModule>().ToDictionaryAsync(m => m.ModuleKey, ct);
+        var allowed = (await subscriptions.GetLimitsAsync(context.TenantId, ct))?.AllowedModuleKeys;
 
         return catalogue.Select(d =>
         {
             var state = states.GetValueOrDefault(d.Key);
             return new ModuleResponse(d.Key, d.Name, d.NameKey, d.DescriptionKey, d.Icon, d.Color, d.RequiresKeys,
-                d.MinimumPlan, d.IsComingSoon, state?.Status ?? ModuleStatus.NotEnabled, state?.EnabledAt);
+                d.IsComingSoon, allowed?.Contains(d.Key) ?? true, state?.Status ?? ModuleStatus.NotEnabled, state?.EnabledAt);
         }).ToList();
     }
 
@@ -47,8 +49,8 @@ public sealed class ModuleService(AppDbContext db, ITenantContext context)
         var state = states.FirstOrDefault(s => s.ModuleKey == key);
         if (state?.Status == ModuleStatus.Active) return Result.Success();
 
-        var plan = await db.Set<Company>().Where(c => c.Id == context.TenantId).Select(c => c.Plan).FirstAsync(ct);
-        var check = ModuleRules.CanEnable(module, plan, ActiveKeys(states), catalogue);
+        var allowed = (await subscriptions.GetLimitsAsync(context.TenantId, ct))?.AllowedModuleKeys;
+        var check = ModuleRules.CanEnable(module, allowed, ActiveKeys(states), catalogue);
         if (check.IsFailure) return check;
 
         if (state is null)
@@ -59,6 +61,7 @@ public sealed class ModuleService(AppDbContext db, ITenantContext context)
         state.Status = ModuleStatus.Active;
         state.EnabledAt = DateTime.UtcNow;
         state.EnabledByUserId = context.UserId;
+        audit.Record(AuditActions.ModuleEnabled, nameof(CompanyModule), state.Id, new { module = key });
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }
@@ -76,6 +79,7 @@ public sealed class ModuleService(AppDbContext db, ITenantContext context)
         if (check.IsFailure) return check;
 
         state.Status = ModuleStatus.Disabled;
+        audit.Record(AuditActions.ModuleDisabled, nameof(CompanyModule), state.Id, new { module = key });
         await db.SaveChangesAsync(ct);
         return Result.Success();
     }

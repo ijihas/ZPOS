@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Reports.Endpoints;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Permissions;
 
 namespace PosSaas.Reports;
 
@@ -17,6 +18,7 @@ public sealed class ReportsModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEntityConfigurationsFrom(typeof(ReportsModule).Assembly);
+        services.AddPermissions(ReportsPermissions.Definitions);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapReportsEndpoints();

@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Identity\PosSaas.Identity.csproj" />
     <ProjectReference Include="..\Core\PosSaas.ModuleRegistry\PosSaas.ModuleRegistry.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Subscriptions\PosSaas.Subscriptions.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Catalog\PosSaas.Catalog.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Customers\PosSaas.Customers.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Orders\PosSaas.Orders.csproj" />
@@ -30,6 +31,11 @@
     <ProjectReference Include="..\Modules\PosSaas.Modules.VanSales\PosSaas.Modules.VanSales.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Crm\PosSaas.Modules.Crm.csproj" />
     <ProjectReference Include="..\Integrations\PosSaas.Integrations.ZohoCrm\PosSaas.Integrations.ZohoCrm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WithCulture=false keeps errors.ar.json in the main assembly instead of a satellite assembly. -->
+    <EmbeddedResource Include="Localization\errors.*.json" WithCulture="false" />
   </ItemGroup>
 
 </Project>

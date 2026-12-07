@@ -15,19 +15,20 @@ domain, EF Core mappings, endpoints (`/api/<key>/...`) and permission keys.
 |---|---|---|
 | Shared kernel | `PosSaas.SharedKernel` | nothing |
 | Infrastructure | `PosSaas.Infrastructure` | SharedKernel |
-| Core | Tenancy, Identity, ModuleRegistry, Catalog, Customers, Orders, Sync, Reports | SharedKernel, Infrastructure |
+| Core | Tenancy, Identity, ModuleRegistry, Subscriptions, Catalog, Customers, Orders, Sync, Reports | SharedKernel, Infrastructure |
 | Application modules | Laundry (MVP); stubs: Supermarket, Restaurant, Gym, Waiter, VanSales, Crm | + Core (stubs: SharedKernel only); never other modules |
 | Integrations | ZohoCrm | + Core; never modules |
 | Host | `PosSaas.Api` | everything |
 
 Core never references application modules or integrations; extension points are interfaces in
 Core that modules implement (e.g. `ICrmSync` in Customers, implemented by ZohoCrm).
-Core modules may reference each other one way: Identity and ModuleRegistry → Tenancy (Tenancy
-defines `ICompanyMembershipDirectory` / `ICompanyAppStats`, which they implement).
+Core modules may reference each other one way: Identity, ModuleRegistry and Subscriptions → Tenancy
+(Tenancy defines the ports `ICompanyMembershipDirectory`, `ICompanyAppStats` / `ICompanyModuleActivator` and
+`ICompanySubscriptions`, which they implement; see DECISIONS D-009).
 `tests/PosSaas.UnitTests/ArchitectureTests.cs` guards these rules.
 
 ## Companies, users and tenancy
-- The tenant is a **Company** (`tenancy.companies`: code, business type, plan, status, default
+- The tenant is a **Company** (`tenancy.companies`: code, business type, country, currency, timezone, tax mode, status, default
   language en/ar) with **Branches**, one of which is the head office.
 - One shared **PostgreSQL 17** database; each module maps its tables into its own schema.
 - Every company-owned row inherits `BaseEntity` (Id, TenantId = CompanyId, CreatedAt, UpdatedAt,

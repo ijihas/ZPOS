@@ -1,14 +1,14 @@
-// Value types describing a company: business type, lifecycle status, subscription plan, languages.
+// Value types describing a company: business type, lifecycle status, tax mode, languages.
 namespace PosSaas.Tenancy.Domain;
 
+/// <summary>Spec 4.1. Only Laundry can be chosen in the MVP; the others are shown as "Coming soon".</summary>
 public enum BusinessType
 {
-    Retail,
-    RetailAndDistribution,
-    Restaurant,
     Laundry,
+    Supermarket,
+    Restaurant,
     Gym,
-    Other,
+    VanSales,
 }
 
 public enum CompanyStatus
@@ -17,13 +17,18 @@ public enum CompanyStatus
     Suspended,
 }
 
-/// <summary>Ordered from lowest to highest; module MinimumPlan comparisons rely on this order.</summary>
-public enum SubscriptionPlan
+/// <summary>Spec 5.2: India GST, GCC VAT, or no tax.</summary>
+public enum TaxMode
 {
-    Free,
-    Basic,
-    Pro,
-    Enterprise,
+    None,
+    IndiaGST,
+    GCCVAT,
+}
+
+public enum BranchStatus
+{
+    Active,
+    Inactive,
 }
 
 public static class Languages

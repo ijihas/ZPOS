@@ -10,6 +10,12 @@ public interface ICompanyMembershipDirectory
 
     Task<IReadOnlyDictionary<Guid, int>> CountActiveUsersAsync(IReadOnlyCollection<Guid> companyIds, CancellationToken cancellationToken = default);
 
-    /// <summary>Stages an Owner role and membership for a new company; the caller saves the unit of work.</summary>
-    void AddOwner(Guid companyId, Guid userId);
+    /// <summary>Distinct active users across all active memberships of the platform (admin stats).</summary>
+    Task<int> CountActiveUsersOnPlatformAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Stages the system roles (Owner, Manager, Cashier, Waiter, Staff) with default permissions and an Owner
+    /// membership covering all branches; the caller saves the unit of work.
+    /// </summary>
+    void StageCompanyAccess(Guid companyId, Guid ownerUserId);
 }

@@ -14,6 +14,7 @@ using PosSaas.Modules.Waiter;
 using PosSaas.Orders;
 using PosSaas.Reports;
 using PosSaas.SharedKernel;
+using PosSaas.Subscriptions;
 using PosSaas.Sync;
 using PosSaas.Tenancy;
 
@@ -27,6 +28,7 @@ public static class ModuleCatalog
         new TenancyModule(),
         new IdentityModule(),
         new ModuleRegistryModule(),
+        new SubscriptionsModule(),
         new CatalogModule(),
         new CustomersModule(),
         new OrdersModule(),

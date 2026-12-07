@@ -16,8 +16,14 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(e => e.Code).HasMaxLength(32).IsRequired();
         builder.HasIndex(e => e.Code).IsUnique();
         builder.Property(e => e.BusinessType).HasConversion<string>().HasMaxLength(32);
+        builder.Property(e => e.Country).HasMaxLength(2).IsRequired();
+        builder.Property(e => e.Currency).HasMaxLength(3).IsRequired();
+        builder.Property(e => e.Timezone).HasMaxLength(64).IsRequired();
+        builder.Property(e => e.TaxRegistrationNo).HasMaxLength(32);
+        builder.Property(e => e.TaxMode).HasConversion<string>().HasMaxLength(16);
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(16);
-        builder.Property(e => e.Plan).HasConversion<string>().HasMaxLength(16);
+        builder.HasIndex(e => e.Status);
+        builder.Property(e => e.SuspensionReason).HasMaxLength(500);
         builder.Property(e => e.LogoUrl).HasMaxLength(1024);
         builder.Property(e => e.DefaultLanguage).HasMaxLength(5).IsRequired();
     }

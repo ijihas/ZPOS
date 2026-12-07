@@ -35,6 +35,25 @@ Tests (integration tests start their own PostgreSQL container, so Docker must be
 dotnet test
 ```
 
+### Development seed data
+In Development the API seeds these accounts at startup (`Seed` section of `appsettings.Development.json`; local-only placeholder passwords, see DECISIONS D-016):
+
+| Login | Password | PIN | Role |
+|---|---|---|---|
+| `admin@businesshub.local` | `Admin@12345` | | Platform admin |
+| `owner@freshclean.demo` | `Demo@12345` | | Owner of "Fresh Clean Laundry" (all branches) |
+| `manager@freshclean.demo` | `Demo@12345` | 1111 | Manager (all branches) |
+| `arjun.cashier` | `Demo@12345` | 2222 | Cashier (head office) |
+| `ravi.staff` | | 3333 | Staff (Indiranagar branch; PIN only) |
+
+### Main endpoints (Phase 1)
+- Auth: `POST /api/auth/signup`, `login`, `refresh`, `logout`, `select-company`, `pin-login`; `GET /api/auth/me`, `/api/auth/pin-users`.
+- Companies: `GET /api/companies/mine`, `POST /api/companies`, `GET /api/companies/countries`, `/business-types`.
+- Company admin: `/api/branches`, `/api/staff`, `/api/roles`, `/api/modules`, `GET /api/subscription`.
+- Platform admin: `/api/admin/companies`, `/api/admin/stats`, `/api/admin/plans`.
+
+A login returns a user token; call `select-company` to get a company token (needed by everything under "Company admin").
+
 ## 3. Frontend (frontend/)
 ```bash
 cd frontend

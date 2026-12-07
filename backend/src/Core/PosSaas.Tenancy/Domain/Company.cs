@@ -1,4 +1,4 @@
-// A business using the platform (formerly "tenant"); its Id is the TenantId on every company-owned row.
+// A business using the platform (the tenant); its Id is the TenantId on every company-owned row. Spec 4.2.
 using PosSaas.SharedKernel;
 
 namespace PosSaas.Tenancy.Domain;
@@ -7,14 +7,28 @@ public sealed class Company : Entity
 {
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Unique human-readable code, e.g. "FMT-001".</summary>
+    /// <summary>Unique human-readable code generated at creation, e.g. "FCL-001".</summary>
     public string Code { get; set; } = string.Empty;
 
     public BusinessType BusinessType { get; set; }
-    public CompanyStatus Status { get; set; } = CompanyStatus.Active;
-    public SubscriptionPlan Plan { get; set; } = SubscriptionPlan.Free;
+
+    /// <summary>ISO 3166-1 alpha-2: IN, AE, SA, QA, OM, KW, BH.</summary>
+    public string Country { get; set; } = string.Empty;
+
+    /// <summary>ISO 4217, defaulted from the country (editable).</summary>
+    public string Currency { get; set; } = string.Empty;
+
+    /// <summary>IANA time zone, e.g. "Asia/Kolkata".</summary>
+    public string Timezone { get; set; } = string.Empty;
+
+    public string? TaxRegistrationNo { get; set; }
+    public TaxMode TaxMode { get; set; }
     public string? LogoUrl { get; set; }
 
     /// <summary>"en" or "ar".</summary>
     public string DefaultLanguage { get; set; } = Languages.English;
+
+    public CompanyStatus Status { get; set; } = CompanyStatus.Active;
+    public string? SuspensionReason { get; set; }
+    public Guid? CreatedByUserId { get; set; }
 }

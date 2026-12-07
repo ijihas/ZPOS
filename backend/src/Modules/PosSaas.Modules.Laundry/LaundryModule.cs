@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Modules.Laundry.Endpoints;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Permissions;
 
 namespace PosSaas.Modules.Laundry;
 
@@ -17,6 +18,7 @@ public sealed class LaundryModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEntityConfigurationsFrom(typeof(LaundryModule).Assembly);
+        services.AddPermissions(LaundryPermissions.Definitions);
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapLaundryEndpoints();

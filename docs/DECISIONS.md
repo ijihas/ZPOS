@@ -90,8 +90,103 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - New endpoints must not catch-and-swallow exceptions, and should return `code` values the UI can translate.
   - Sinks for production (file or Seq) are chosen together with hosting (spec 7).
 
-## D-008: Plans stay as an enum until Phase 1
+## D-008: Plans stay as an enum until Phase 1 (superseded by D-011)
 - **Date / phase:** 7 Dec 2026, Phase 0.
 - **Context:** spec 4.6 requires a `Plan` entity with limits and a `CompanySubscription` with a 14-day trial. The skeleton has `SubscriptionPlan { Free, Basic, Pro, Enterprise }` on `Company`, used by `ModuleDefinition.MinimumPlan`.
 - **Decision:** Phase 0 only records the conflict (`GAP_REPORT.md`). Phase 1 replaces the enum: it removes `Company.Plan`, `ModuleDefinition.MinimumPlan` and the enum, replaces the plan gate in `ModuleRules` with the plan's `AllowedModuleKeys`, and adds subscriptions.
 - **Consequences:** until Phase 1, module plan checks use placeholder values (every app has `MinimumPlan = Free`).
+
+## D-009: Cross-module ports live in Tenancy; plans get their own `Subscriptions` module
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** onboarding (Tenancy) must create roles and the Owner membership (Identity), enable an app (ModuleRegistry) and start a trial (plans). D-003 lets Core modules reference each other one way only, and Identity, ModuleRegistry and the plans already depend on Tenancy.
+- **Decision:**
+  - Tenancy owns small port interfaces:
+    - `ICompanyMembershipDirectory` (implemented by Identity);
+    - `ICompanyAppStats` and `ICompanyModuleActivator` (ModuleRegistry);
+    - `ICompanySubscriptions` (Subscriptions).
+  - Each port has a `Stage…` method that adds rows to the shared `AppDbContext` without saving. `OnboardingService` saves once, so a company is created whole or not at all.
+  - Plans and subscriptions are a new Core project, `PosSaas.Subscriptions` (schema `subscriptions`), registered after ModuleRegistry.
+- **Consequences:** Tenancy never references Identity, ModuleRegistry or Subscriptions. A new cross-module need gets a port in the lower module, not a new reference.
+
+## D-010: Session tokens: 15-minute JWT, rotating 30-day refresh token with reuse detection
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** spec 9 asks for short-lived access tokens, refresh rotation and rate-limited login.
+- **Decision:**
+  - The access token is a JWT that lasts 15 minutes. It carries `company_id`, `branch_id`, `all_branches`, `allowed_branch`, `permission` and `platform_admin` claims.
+  - The refresh token is an opaque random value; only its SHA-256 hash is stored, in `identity.refresh_tokens`. Each refresh revokes the old token and issues a new one in the same `FamilyId`.
+  - Presenting an already-rotated token revokes the whole family and returns `auth.refresh_reused`.
+  - A user token (after signup or login) has no company. `POST /api/auth/select-company` exchanges it for a company token.
+  - The tenant middleware re-reads membership, company status and branch access on every request. Deactivating staff or suspending a company therefore takes effect at once, without waiting for the token to expire.
+  - Signup, login, refresh and PIN login share a fixed-window rate limit per IP: `RateLimiting:Auth`, 10 requests per 60 s by default, answered with 429 `rate_limit.exceeded`.
+- **Consequences:**
+  - The frontend (Phase 2) must refresh before expiry and drop the session on `auth.refresh_reused`.
+  - Behind a reverse proxy, forwarded headers must be configured, or every client shares one IP partition.
+
+## D-011: Plan limits and prices are placeholders
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** spec 4.6 names the plan fields but not the values.
+- **Decision:** the plans are seeded with fixed ids in `PlanCatalogue` (`HasData`):
+
+  | Plan | Max branches | Max users | Apps | Monthly price |
+  |---|---|---|---|---|
+  | Trial | 2 | 5 | laundry | — |
+  | Starter | 1 | 5 | laundry | INR 999, AED/SAR/QAR 59, OMR 6, KWD 5, BHD 6 |
+  | Professional | 5 | 25 | all | INR 2499, AED/SAR/QAR 149, OMR 15, KWD 12, BHD 15 |
+
+  - A trial lasts 14 days.
+  - The user limit counts active memberships, including the Owner.
+  - A company without a subscription has no limits; this applies only to rows created before Phase 1, and the migration gives every existing company a Trial.
+- **Consequences:** real prices need a new migration (or a later admin editor); never edit the applied one. Billing and trial expiry handling are not built yet.
+
+## D-012: Kuwait and Qatar default to no tax
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** spec 4.1 lists GCC countries but not each one's tax status. Kuwait and Qatar have not introduced VAT.
+- **Decision:**
+  - India defaults to `IndiaGST`.
+  - UAE, Saudi Arabia, Oman and Bahrain default to `GCCVAT`.
+  - Kuwait and Qatar default to `None`.
+  - Currency and timezone also come from the country and can be overridden on the request.
+- **Consequences:** tax settings (Phase 3) must let a company change `TaxMode`.
+
+## D-013: Permission catalogue and default role grants
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** spec 4.3 defines system roles and permission strings, and says the Owner always has everything.
+- **Decision:**
+  - Each module declares `PermissionDefinition(key, group, defaultRoles, ownerOnly)` through `services.AddPermissions(...)`. `PermissionCatalog` collects them.
+  - Onboarding creates the five system roles (Owner, Manager, Cashier, Waiter, Staff) with the default grants.
+  - The Owner holds the wildcard `*`, and its role cannot be edited. Owner-only permissions (`billing.manage`, `company.delete`) cannot be given to other roles.
+  - Endpoints use `.RequirePermission(key)`, which maps to the policy `permission:<key>`.
+  - Branch access:
+    - `AllBranches` (head-office visibility) on the membership, or rows in `user_branch_access`;
+    - `ITenantContext.CanAccessBranch` is the helper for later phases.
+  - A manager without all-branch access can only grant branches they have.
+- **Consequences:** new features add their permission keys in their own module. Custom (non-system) roles are not created yet.
+
+## D-014: Staff can sign in with a username, and POS PINs lock after 5 failures
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** spec 4.3 and 4.4 say staff may have no email and switch users on a shared POS with a PIN.
+- **Decision:**
+  - A user has an email or a username (database check constraint).
+  - Staff created with a username may have a password, a PIN, or both.
+  - The PIN is exactly 4 digits, hashed with the Identity password hasher, and stored per membership.
+  - Five wrong PINs lock it for 15 minutes; an Owner or Manager resetting the PIN clears the lock.
+  - `POST /api/auth/pin-login` needs a company token already on the device and keeps the device's branch.
+- **Consequences:** no invite email is sent. An existing user added by email simply gains the membership. Email invites need the mail service (later phase).
+
+## D-015: Error messages are localized on the server from the error code
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** all UI text must be en/ar. Problem titles were English strings.
+- **Decision:**
+  - The API selects en or ar from `Accept-Language` and translates the problem `title` from `Localization/errors.{en,ar}.json` by error `code`, filling `{placeholders}` from `args`.
+  - Validation messages are translated too; the raw field codes stay in `fieldCodes` so the frontend can render its own text if it prefers.
+- **Consequences:** every new error code needs an entry in both files. A missing entry falls back to English and then to the code itself.
+
+## D-016: Development seed data comes from configuration
+- **Date / phase:** 7 Dec 2026, Phase 1.
+- **Context:** the platform admin must not be hard-coded, and demo data must never reach production.
+- **Decision:**
+  - `DevDataSeeder` runs at startup only when `Seed:Enabled` is set; only `appsettings.Development.json` sets it.
+  - It creates the platform admin from `Seed:PlatformAdmin`.
+  - With `Seed:DemoData` it also creates "Fresh Clean Laundry": India, two branches, a manager, a cashier and a staff member.
+  - The seeder is idempotent.
+- **Consequences:** the development passwords in `appsettings.Development.json` are placeholders for local use only. In other environments, set the admin through user-secrets or environment variables.

@@ -21,9 +21,9 @@ Phase 0 fixed these structural conflicts:
 - Added Serilog, problem-details exception handling and a `/health` check that tests the database.
 - The architecture rules now have tests.
 
-Two conflicts are only recorded here; they are rebuilt in later phases:
-- **Create-company form.** It must become a single business-type choice plus country, currency, timezone and tax number. Phase 1 does the API, Phase 2 the UI.
-- **Plans.** The fixed `SubscriptionPlan` enum must become the Plan entity. Phase 1.
+Phase 1 resolved the two recorded conflicts on the backend:
+- **Create-company form.** `POST /api/companies` now takes one business type plus country, currency, timezone and tax number; only Laundry is accepted. The form itself is Phase 2.
+- **Plans.** The `SubscriptionPlan` enum is gone; plans and subscriptions are entities in the new Subscriptions module (D-011).
 
 ---
 
@@ -36,31 +36,31 @@ Two conflicts are only recorded here; they are rebuilt in later phases:
 | 3.3 | Shared DB, `BaseEntity.TenantId`, global filters, users not tenant-scoped | 🔧 | `TenantId` filter existed. Phase 0 added `CreatedByUserId`, `IsDeleted`, the combined `TenantId + !IsDeleted` filter and soft delete in `SaveChanges`. `User`, `Company`, `UserCompanyMembership` and `ModuleDefinition` are global (`Entity`). |
 | 3.4 | `IModule` + "module active" filter | ✅ | `IModule`, `ModuleInstalledFilter` / `.RequireModule(key)` (Laundry). Stubs expose only an anonymous `/api/{key}/ping`. |
 | 3.5 | Transactional outbox | ✅ (skeleton) | `OutboxMessage` + `OutboxProcessor` exist; no dispatchers yet (notifications in Phase 6). |
-| 3.6 | Money as `decimal`; prices 2 dp, costs 4 dp; currency per company | ⚠️ | Backend uses `decimal` / `numeric(18,2)`. No cost fields exist yet, and there is no `Company.Currency` (Phase 1). **Frontend** `shared/utils/money.ts` converts to minor units with JS numbers; replace it with server totals + `Intl` formatting by company currency (Phase 3/5). |
+| 3.6 | Money as `decimal`; prices 2 dp, costs 4 dp; currency per company | ⚠️ | Backend uses `decimal` / `numeric(18,2)`. No cost fields exist yet, `Company.Currency` exists since Phase 1. **Frontend** `shared/utils/money.ts` converts to minor units with JS numbers; replace it with server totals + `Intl` formatting by company currency (Phase 3/5). |
 | 3.7 | Server is the source of truth for prices/tax/totals | ❌ | No pricing yet (Phases 3–5). The frontend mock data layer computes nothing money-related. |
 | 3.8 | Client-generated UUIDs; idempotent sync | ⚠️ | Ids are `Guid.CreateVersion7()` with `ValueGeneratedNever`, so client ids are accepted. `Sync` module is a ping stub; Dexie `outbox`/`syncEngine` are skeletons (Phase 8). |
-| 3.9 | Audit log for sensitive actions | ❌ | No `AuditLog` entity (Phase 1). `CreatedByUserId` now records who created each company-owned row. |
-| 3.10 | No business logic in endpoints | ⚠️ | `ModuleService` follows the rule. `IdentityEndpoints` (register/login) and `TenancyEndpoints.CreateCompany` contain logic inline; Phase 1 rewrites both and must move it into handlers. |
+| 3.9 | Audit log for sensitive actions | ✅ | `infra.audit_log` records role, staff, branch, module and plan changes and suspensions. No read API yet. `CreatedByUserId` records who created each company-owned row. |
+| 3.10 | No business logic in endpoints | ✅ | Endpoints call application services and map `Result` with `ToHttp` / `ToCreated`. |
 
 ## 3. Accounts, companies, branches (section 4)
 
 | Spec item | Status | Notes |
 |---|---|---|
-| 4.1 Sign-up fields (name, email, phone, password, language) | ⚠️ | `POST /api/auth/register` takes email, display name and password only (Phase 1 `/signup`). |
-| 4.1 First company + **head office auto-created** | ✅ / ⚠️ | `POST /api/companies` creates the company, a head-office branch and the Owner membership. It does not enable the module or start a trial (Phase 1). |
-| 4.1 **Create-company form** | ⚠️ **Conflict** | Frontend `CreateCompanyModal` lets the user tick **several apps** and asks only for a name. The spec requires a **single business type**: Laundry selectable, Supermarket/Restaurant/Gym/Van Sales shown "Coming soon". It also needs **country** (India/UAE/KSA/Qatar/Oman/Kuwait/Bahrain), **currency** (auto from country, editable), **timezone** and **tax registration no.** (optional). The module matching the business type is enabled automatically. The API part is Phase 1, the form Phase 2. Phase 0 leaves the form unchanged. |
-| 4.2 User | ⚠️ | Has Email, DisplayName (→ FullName), PasswordHash, IsActive (→ Status). Missing Phone, PreferredLanguage, IsPlatformAdmin. |
-| 4.2 Company | ⚠️ | Missing Country, Currency, Timezone, TaxRegistrationNo, TaxMode, CreatedByUserId. Has a `Plan` enum column that Phase 1 replaces. `BusinessType` enum (Retail, RetailAndDistribution, Restaurant, Laundry, Gym, Other) should become Laundry, Supermarket, Restaurant, Gym, VanSales. |
-| 4.2 Branch | ⚠️ | Has Name, Code, IsHeadOffice. Missing Address, Phone, Status. "Exactly one head office" is enforced by a partial unique index. |
-| 4.2 UserCompanyMembership | ⚠️ | Missing AllBranches; `UserBranchAccess` missing. |
-| 4.2 Role / RolePermission | ⚠️ | Company-scoped, `"*"` wildcard. Only Owner is seeded; Manager, Cashier, Waiter and Staff are missing. |
+| 4.1 Sign-up fields (name, email, phone, password, language) | ✅ | `POST /api/auth/signup`. |
+| 4.1 First company + **head office auto-created** | ✅ | `POST /api/companies` creates the company, head office `BR1`, five system roles and the Owner membership, enables the business type's app and starts a 14-day trial, in one save. |
+| 4.1 **Create-company form** | ✅ API / ❌ UI | API done (business type, country with currency/timezone/tax defaults, tax number; non-Laundry types return `company.business_type_coming_soon`). The frontend `CreateCompanyModal` still offers several apps; Phase 2 replaces it. |
+| 4.2 User | ✅ | FullName, Email or Username, Phone, PasswordHash (optional for PIN-only staff), PreferredLanguage, IsPlatformAdmin, Status. |
+| 4.2 Company | ✅ | Country, Currency, Timezone, TaxRegistrationNo, TaxMode, SuspensionReason, CreatedByUserId; BusinessType is Laundry/Supermarket/Restaurant/Gym/VanSales. |
+| 4.2 Branch | ✅ | Name, Code (unique per company), Address, Phone, Status, IsHeadOffice; exactly one head office (index + `set-head-office`). |
+| 4.2 UserCompanyMembership | ✅ | AllBranches, PIN hash and lockout fields; `user_branch_access` table. |
+| 4.2 Role / RolePermission | ✅ | Five system roles per company with default grants (D-013). Companies created before Phase 1 only have Owner. |
 | 4.2 CompanyModule | ✅ | CompanyId (TenantId), ModuleKey, Status (NotEnabled/Active/Disabled), EnabledAt. |
-| 4.3 Permission strings + permission policies | ⚠️ | Keys are declared per module (`Permissions.cs`) and put into the token as `permission` claims. There are no permission-based authorization policies, branch access checks or head-office visibility yet. |
-| 4.4 JWT 15 min + rotating refresh 30 days | ❌ | Single access token (60 min; 480 min in dev). No refresh tokens. |
-| 4.4 POS PIN login (hashed, lockout after 5) | ❌ | |
-| 4.4 select-company with allowed branches | ⚠️ | Token has `company_id` + permissions; `branch_id` is never issued (TODO in `TenantResolutionMiddleware`). |
-| 4.5 Platform super-admin | ❌ | Phase 1 (API) / Phase 9 (UI). |
-| 4.6 **Plans** | ⚠️ **Conflict** | Fixed enum `SubscriptionPlan { Free, Basic, Pro, Enterprise }` on `Company`, used by `ModuleDefinition.MinimumPlan` / `ModuleRules`. The frontend mock uses "Professional" (backend uses `Pro`). The spec requires a **Plan** entity (Name, MaxBranches, MaxUsers, AllowedModuleKeys, MonthlyPrice per currency) and **CompanySubscription** (Trial/Active/PastDue/Cancelled, dates). New companies start a **14-day trial**, and branch/user/module limits are enforced. **Recorded only; rebuilt in Phase 1.** |
+| 4.3 Permission strings + permission policies | ✅ | Catalogue per module, `RequirePermission`, branch access via `ITenantContext.CanAccessBranch`, head-office visibility via AllBranches. |
+| 4.4 JWT 15 min + rotating refresh 30 days | ✅ | D-010. |
+| 4.4 POS PIN login (hashed, lockout after 5) | ✅ | `/api/auth/pin-users`, `/api/auth/pin-login`; 15-minute lockout (D-014). |
+| 4.4 select-company with allowed branches | ✅ | Token carries `branch_id`, `all_branches` and allowed branches; middleware re-checks them on each request. |
+| 4.5 Platform super-admin | ✅ API / ❌ UI | `/api/admin/*`: companies list/search, detail, suspend/reactivate, plans, assign plan, stats (`ordersToday` is 0 until orders exist). UI in Phase 9. |
+| 4.6 **Plans** | ✅ | Plan, PlanPrice, CompanySubscription; branch, user and app limits enforced. Values are placeholders (D-011). No billing or trial-expiry job yet. |
 
 ## 4. Shared platform features (section 5)
 
@@ -114,17 +114,17 @@ Two conflicts are only recorded here; they are rebuilt in later phases:
 
 | Spec item | Status | Notes |
 |---|---|---|
-| Isolation tested | ✅ | `TenantIsolationTests`; plus soft-delete/audit tests in Phase 0. Phase 1 adds HTTP-level "user of A cannot read B". |
+| Isolation tested | ✅ | `TenantIsolationTests` (EF filter) and HTTP tests: a user of company A cannot select or read company B. |
 | Indexes on TenantId + filters | ✅ (partial) | `TenantId` index on every BaseEntity; filter indexes come with each feature. |
 | Hashed passwords | ✅ | ASP.NET Core Identity `PasswordHasher<User>`. |
-| Rate-limited login, refresh rotation | ❌ | Phase 1. |
+| Rate-limited login, refresh rotation | ✅ | Fixed window per IP (`RateLimiting:Auth`); rotation with reuse detection (D-010). |
 | CORS locked to frontend origin | ❌ | No CORS policy yet (dev uses the Vite proxy). Add when the frontend calls the API directly (Phase 2). |
 | Secrets from configuration / user-secrets | ⚠️ | `appsettings*.json` contain **placeholder** JWT keys and the local docker Postgres password. Move real values to user-secrets or environment variables before any non-local deployment. |
 | Soft delete for master data; orders never hard-deleted | 🔧 | Any `Remove()` of a `BaseEntity` becomes `IsDeleted = true`. Cancel/void with reason comes with orders (Phase 5–6). |
 | Structured logging (Serilog) | 🔧 | `Serilog.AspNetCore`, configured from the `Serilog` section, with request logging. |
 | Health endpoint | 🔧 | `GET /health` (anonymous) → JSON with a `database` check (`AddDbContextCheck<AppDbContext>`). |
 | Global exception handler with problem details | 🔧 | `GlobalExceptionHandler` (`IExceptionHandler`) + `UseStatusCodePages`. Every error (500, 400 bad JSON, 401, 403, 404) is `application/problem+json` with `traceId` and `instance`. Exception text only in Development. |
-| Tests per module | ⚠️ | 30 unit + 14 integration tests. Feature tests come with each phase. |
+| Tests per module | ⚠️ | 66 unit + 38 integration tests after Phase 1. Feature tests come with each phase. |
 
 ---
 
@@ -147,3 +147,41 @@ Two conflicts are only recorded here; they are rebuilt in later phases:
   - Rewrote `ArchitectureTests`, `ModuleRulesTests` and `ModuleActivationTests`.
   - New `SoftDeleteAndAuditTests` and `ApiPipelineTests` (WebApplicationFactory).
 - Docs: this report, `DECISIONS.md`, updates to `architecture.md` and the README.
+
+---
+
+## 10. Phase 1 changes (for review)
+
+- **New Core module `PosSaas.Subscriptions`:** Plan, PlanPrice, CompanySubscription; `GET /api/subscription`, `GET /api/admin/plans`, `PUT /api/admin/companies/{id}/subscription`.
+- **Tenancy:**
+  - company fields, country and business-type rules, company and branch codes;
+  - onboarding, branches CRUD and `set-head-office`;
+  - platform admin companies and stats;
+  - ports to Identity, ModuleRegistry and Subscriptions (D-009).
+- **Identity:**
+  - signup, login (email or username), refresh, logout, select-company, me;
+  - PIN users, PIN login, set PIN;
+  - staff and roles endpoints; refresh tokens; branch access; permission catalogue.
+- **ModuleRegistry:**
+  - the plan gate now uses the plan's allowed apps (`module.not_in_plan`);
+  - `MinimumPlan` is removed;
+  - enable/disable is audited.
+- **SharedKernel and Infrastructure:**
+  - `Result`/`Error` with types, field errors and args;
+  - `ResultHttpExtensions`, permission definitions and policies;
+  - `IAuditLog` and `infra.audit_log`.
+- **Api:**
+  - tenant middleware loads branch access;
+  - auth rate limiting;
+  - en/ar error localization (D-015);
+  - development seeder (D-016).
+- **Migration `20261207102519_AccountsBranchesRolesPlansAndAuditLog`.** EF's guessed renames were corrected by hand: `IsActive` → `IsPlatformAdmin` and `Plan` → `TaxMode` are not renames. Existing rows are backfilled:
+  - user status and language;
+  - Owner system role and AllBranches;
+  - company country, currency, timezone and tax mode;
+  - business-type mapping;
+  - branch codes and status;
+  - a Trial subscription per company.
+- **Tests:**
+  - unit tests for codes, countries, business types, PIN policy, staff rules and the permission catalogue;
+  - HTTP integration tests (shared `ApiFixture`) for onboarding, refresh rotation and reuse, tenant isolation, plan limits, permissions, branch access, deactivation, PIN lockout, platform admin, audit entries, rate limiting, localized errors and the demo seed.

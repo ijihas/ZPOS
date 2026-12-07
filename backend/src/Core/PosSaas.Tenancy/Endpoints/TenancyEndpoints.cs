@@ -1,11 +1,11 @@
-// Company endpoints under /api/companies: list my companies, create a company (placeholder logic).
+// Endpoints: /api/companies (mine, onboarding, reference data), /api/branches, and /api/admin/companies + stats.
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
-using PosSaas.Infrastructure.Persistence;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Http;
+using PosSaas.SharedKernel.Permissions;
+using PosSaas.SharedKernel.Security;
 using PosSaas.Tenancy.Application;
 using PosSaas.Tenancy.Domain;
 
@@ -16,73 +16,50 @@ internal static class TenancyEndpoints
     public static IEndpointRouteBuilder MapTenancyEndpoints(this IEndpointRouteBuilder endpoints)
     {
         // A user token is enough: these run before a company is selected.
-        var group = endpoints.MapGroup("/api/companies")
-            .WithTags("Companies")
-            .RequireAuthorization();
+        var companies = endpoints.MapGroup("/api/companies").WithTags("Companies").RequireAuthorization();
 
-        group.MapGet("/mine", GetMyCompanies);
-        group.MapPost("/", CreateCompany);
+        companies.MapGet("/mine", async (ITenantContext context, CompanyQueries queries, CancellationToken ct) =>
+            TypedResults.Ok(await queries.GetMineAsync(context.UserId!.Value, ct)));
+
+        companies.MapPost("/", async (CreateCompanyRequest request, ITenantContext context, OnboardingService onboarding, CancellationToken ct) =>
+            (await onboarding.CreateCompanyAsync(request, context.UserId!.Value, ct)).ToCreated(c => $"/api/companies/{c.Id}"));
+
+        // Reference data for the onboarding form.
+        companies.MapGet("/countries", () => TypedResults.Ok(Countries.All.Select(c =>
+            new CountryResponse(c.Code, c.Name, c.Currency, c.Timezone, c.TaxMode)))).AllowAnonymous();
+        companies.MapGet("/business-types", () => TypedResults.Ok(Enum.GetValues<BusinessType>().Select(t =>
+            new BusinessTypeResponse(t, BusinessTypes.ModuleKeyFor(t), !BusinessTypes.IsAvailable(t))))).AllowAnonymous();
+
+        var branches = endpoints.MapGroup("/api/branches").WithTags("Branches").RequireAuthorization(AuthPolicies.CompanySelected);
+
+        branches.MapGet("/", async (BranchService service, CancellationToken ct) => TypedResults.Ok(await service.ListAsync(ct)));
+        branches.MapGet("/{id:guid}", async (Guid id, BranchService service, CancellationToken ct) => (await service.GetAsync(id, ct)).ToHttp());
+        branches.MapPost("/", async (SaveBranchRequest request, BranchService service, CancellationToken ct) =>
+                (await service.CreateAsync(request, ct)).ToCreated(b => $"/api/branches/{b.Id}"))
+            .RequirePermission(TenancyPermissions.BranchesManage);
+        branches.MapPut("/{id:guid}", async (Guid id, SaveBranchRequest request, BranchService service, CancellationToken ct) =>
+                (await service.UpdateAsync(id, request, ct)).ToHttp())
+            .RequirePermission(TenancyPermissions.BranchesManage);
+        branches.MapDelete("/{id:guid}", async (Guid id, BranchService service, CancellationToken ct) =>
+                (await service.DeleteAsync(id, ct)).ToHttp())
+            .RequirePermission(TenancyPermissions.BranchesManage);
+        branches.MapPost("/{id:guid}/set-head-office", async (Guid id, BranchService service, CancellationToken ct) =>
+                (await service.SetHeadOfficeAsync(id, ct)).ToHttp())
+            .RequirePermission(TenancyPermissions.BranchesManage);
+
+        var admin = endpoints.MapGroup("/api/admin").WithTags("Platform admin").RequireAuthorization(AuthPolicies.PlatformAdmin);
+
+        admin.MapGet("/companies", async (string? search, CompanyStatus? status, int? page, int? pageSize,
+                PlatformCompanyService service, CancellationToken ct) =>
+            TypedResults.Ok(await service.ListAsync(search, status, page ?? 1, pageSize ?? 25, ct)));
+        admin.MapGet("/companies/{id:guid}", async (Guid id, PlatformCompanyService service, CancellationToken ct) =>
+            (await service.GetAsync(id, ct)).ToHttp());
+        admin.MapPost("/companies/{id:guid}/suspend", async (Guid id, SuspendCompanyRequest request, PlatformCompanyService service, CancellationToken ct) =>
+            (await service.SuspendAsync(id, request, ct)).ToHttp());
+        admin.MapPost("/companies/{id:guid}/reactivate", async (Guid id, PlatformCompanyService service, CancellationToken ct) =>
+            (await service.ReactivateAsync(id, ct)).ToHttp());
+        admin.MapGet("/stats", async (PlatformCompanyService service, CancellationToken ct) => TypedResults.Ok(await service.StatsAsync(ct)));
 
         return endpoints;
-    }
-
-    private static async Task<Ok<List<MyCompanyResponse>>> GetMyCompanies(
-        ITenantContext context,
-        AppDbContext db,
-        ICompanyMembershipDirectory memberships,
-        ICompanyAppStats appStats,
-        CancellationToken ct)
-    {
-        var mine = await memberships.GetActiveMembershipsAsync(context.UserId!.Value, ct);
-        var ids = mine.Select(m => m.CompanyId).ToList();
-
-        var companies = await db.Set<Company>().Where(c => ids.Contains(c.Id)).OrderBy(c => c.Name).ToListAsync(ct);
-        var appCounts = await appStats.CountActiveAppsAsync(ids, ct);
-        var userCounts = await memberships.CountActiveUsersAsync(ids, ct);
-        var roles = mine.ToDictionary(m => m.CompanyId, m => m.RoleName);
-
-        return TypedResults.Ok(companies.Select(c => new MyCompanyResponse(
-            c.Id, c.Name, c.Code, c.BusinessType, c.Plan, c.Status, c.LogoUrl, c.DefaultLanguage,
-            roles[c.Id], appCounts.GetValueOrDefault(c.Id), userCounts.GetValueOrDefault(c.Id))).ToList());
-    }
-
-    private static async Task<Results<Created<MyCompanyResponse>, ValidationProblem, Conflict<ProblemHttpResult>>> CreateCompany(
-        CreateCompanyRequest request,
-        ITenantContext context,
-        AppDbContext db,
-        ICompanyMembershipDirectory memberships,
-        CancellationToken ct)
-    {
-        var language = request.DefaultLanguage ?? Languages.English;
-        var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(request.Name)) errors["name"] = ["Name is required."];
-        if (string.IsNullOrWhiteSpace(request.Code)) errors["code"] = ["Code is required."];
-        if (!Languages.Supported.Contains(language)) errors["defaultLanguage"] = ["Must be 'en' or 'ar'."];
-        if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
-
-        var code = request.Code.Trim().ToUpperInvariant();
-        if (await db.Set<Company>().AnyAsync(c => c.Code == code, ct))
-        {
-            return TypedResults.Conflict(TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict, title: $"Company code '{code}' is already taken."));
-        }
-
-        var company = new Company
-        {
-            Name = request.Name.Trim(),
-            Code = code,
-            BusinessType = request.BusinessType,
-            DefaultLanguage = language,
-            LogoUrl = request.LogoUrl,
-        };
-        db.Add(company);
-        db.Add(new Branch { TenantId = company.Id, Name = "Head office", IsHeadOffice = true });
-        memberships.AddOwner(company.Id, context.UserId!.Value);
-        await db.SaveChangesAsync(ct);
-
-        var response = new MyCompanyResponse(
-            company.Id, company.Name, company.Code, company.BusinessType, company.Plan, company.Status,
-            company.LogoUrl, company.DefaultLanguage, "Owner", ActiveAppCount: 0, ActiveUserCount: 1);
-        return TypedResults.Created($"/api/companies/{company.Id}", response);
     }
 }

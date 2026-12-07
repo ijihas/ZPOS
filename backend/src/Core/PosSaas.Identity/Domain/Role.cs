@@ -1,5 +1,6 @@
-// A company-scoped role (e.g. Owner, Cashier, Waiter) that groups permissions.
+// A company-scoped role (spec 4.3). System roles are seeded per company; Owner holds "*" and cannot be edited.
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Permissions;
 
 namespace PosSaas.Identity.Domain;
 
@@ -9,6 +10,9 @@ public sealed class Role : BaseEntity
 
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Built-in roles (like Owner) cannot be deleted.</summary>
-    public bool IsSystem { get; set; }
+    /// <summary>Set for the seeded system roles; null for custom roles (later).</summary>
+    public SystemRole? SystemRole { get; set; }
+
+    public bool IsSystem => SystemRole is not null;
+    public bool IsOwner => SystemRole == PosSaas.SharedKernel.Permissions.SystemRole.Owner;
 }

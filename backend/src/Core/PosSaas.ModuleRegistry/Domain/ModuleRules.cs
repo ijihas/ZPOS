@@ -1,41 +1,42 @@
-// Pure enable/disable rules: coming-soon gate, plan gate, required modules, and dependents that block disabling.
+// Pure enable/disable rules: coming-soon gate, plan gate (allowed apps), required modules, dependents that block disabling.
 using PosSaas.SharedKernel;
-using PosSaas.Tenancy.Domain;
 
 namespace PosSaas.ModuleRegistry.Domain;
 
 public static class ModuleRules
 {
+    /// <param name="planAllowedKeys">Apps the company's plan allows; null when the company has no subscription (no plan gate).</param>
     public static Result CanEnable(
-        ModuleDefinition module, SubscriptionPlan companyPlan, IReadOnlySet<string> activeKeys, IReadOnlyCollection<ModuleDefinition> catalogue)
+        ModuleDefinition module, IReadOnlyCollection<string>? planAllowedKeys, IReadOnlySet<string> activeKeys, IReadOnlyCollection<ModuleDefinition> catalogue)
     {
         if (module.IsComingSoon)
         {
-            return Result.Failure(new Error("module.coming_soon", $"{module.Name} is coming soon"));
+            return Error.Conflict("module.coming_soon", $"{module.Name} is coming soon", Args(module));
         }
 
-        if (companyPlan < module.MinimumPlan)
+        if (planAllowedKeys is not null && !planAllowedKeys.Contains(module.Key))
         {
-            return Result.Failure(new Error("module.plan_required", $"Requires the {module.MinimumPlan} plan or higher"));
+            return Error.Conflict("module.not_in_plan", $"{module.Name} is not included in your plan", Args(module));
         }
 
         var missing = module.RequiresKeys.Where(k => !activeKeys.Contains(k)).Select(k => NameOf(k, catalogue)).ToList();
         return missing.Count == 0
             ? Result.Success()
-            : Result.Failure(new Error("module.requires", $"Requires {string.Join(", ", missing)}"));
+            : Error.Conflict("module.requires", $"Requires {string.Join(", ", missing)}",
+                new Dictionary<string, object?> { ["module"] = module.Key, ["requires"] = module.RequiresKeys.Where(k => !activeKeys.Contains(k)).ToArray() });
     }
 
     public static Result CanDisable(string moduleKey, IReadOnlySet<string> activeKeys, IReadOnlyCollection<ModuleDefinition> catalogue)
     {
-        var dependents = catalogue
-            .Where(d => activeKeys.Contains(d.Key) && d.RequiresKeys.Contains(moduleKey))
-            .Select(d => d.Name)
-            .ToList();
+        var dependents = catalogue.Where(d => activeKeys.Contains(d.Key) && d.RequiresKeys.Contains(moduleKey)).ToList();
 
         return dependents.Count == 0
             ? Result.Success()
-            : Result.Failure(new Error("module.required_by", $"Required by {string.Join(", ", dependents)}"));
+            : Error.Conflict("module.required_by", $"Required by {string.Join(", ", dependents.Select(d => d.Name))}",
+                new Dictionary<string, object?> { ["module"] = moduleKey, ["requiredBy"] = dependents.Select(d => d.Key).ToArray() });
     }
+
+    private static Dictionary<string, object?> Args(ModuleDefinition module) => new() { ["module"] = module.Key };
 
     private static string NameOf(string key, IReadOnlyCollection<ModuleDefinition> catalogue) =>
         catalogue.FirstOrDefault(d => d.Key == key)?.Name ?? key;

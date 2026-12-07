@@ -102,6 +102,59 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.ToTable("customers", "customers");
                 });
 
+            modelBuilder.Entity("PosSaas.Identity.Domain.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReplacedByTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokedReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CompanyId");
+
+                    b.ToTable("refresh_tokens", "identity");
+                });
+
             modelBuilder.Entity("PosSaas.Identity.Domain.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -116,13 +169,14 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("IsSystem")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("SystemRole")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -135,7 +189,8 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("TenantId", "Name")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
 
                     b.ToTable("roles", "identity");
                 });
@@ -173,7 +228,8 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("RoleId", "Permission")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
 
                     b.ToTable("role_permissions", "identity");
                 });
@@ -186,39 +242,105 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DisplayName")
+                    b.Property<string>("Email")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("FullName")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<bool>("IsActive")
+                    b.Property<bool>("IsPlatformAdmin")
                         .HasColumnType("boolean");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("PreferredLanguage")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Username")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasFilter("\"Username\" IS NOT NULL");
+
+                    b.ToTable("users", "identity", t =>
+                        {
+                            t.HasCheckConstraint("CK_users_email_or_username", "\"Email\" IS NOT NULL OR \"Username\" IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("PosSaas.Identity.Domain.UserBranchAccess", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BranchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
-                        .IsUnique();
+                    b.HasIndex("BranchId");
 
-                    b.ToTable("users", "identity");
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("MembershipId", "BranchId")
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
+
+                    b.ToTable("user_branch_access", "identity");
                 });
 
             modelBuilder.Entity("PosSaas.Identity.Domain.UserCompanyMembership", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("AllBranches")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
@@ -230,6 +352,16 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean");
 
                     b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PinFailedAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PinHash")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("PinLockedUntil")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("RoleId")
@@ -251,6 +383,51 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("user_company_memberships", "identity");
+                });
+
+            modelBuilder.Entity("PosSaas.Infrastructure.Auditing.AuditLogEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Data")
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "CreatedAt");
+
+                    b.ToTable("audit_log", "infra");
                 });
 
             modelBuilder.Entity("PosSaas.Infrastructure.Outbox.OutboxMessage", b =>
@@ -372,7 +549,8 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.HasIndex("TenantId", "ModuleKey")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
 
                     b.ToTable("company_modules", "module_registry");
                 });
@@ -400,11 +578,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsComingSoon")
                         .HasColumnType("boolean");
-
-                    b.Property<string>("MinimumPlan")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -435,7 +608,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.supermarket.description",
                             Icon = "shopping-cart",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "Supermarket POS",
                             NameKey = "modules.supermarket.name",
                             RequiresKeys = new string[0],
@@ -448,7 +620,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.restaurant.description",
                             Icon = "utensils",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "Restaurant POS",
                             NameKey = "modules.restaurant.name",
                             RequiresKeys = new string[0],
@@ -461,7 +632,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.laundry.description",
                             Icon = "shirt",
                             IsComingSoon = false,
-                            MinimumPlan = "Free",
                             Name = "Laundry Management",
                             NameKey = "modules.laundry.name",
                             RequiresKeys = new string[0],
@@ -474,7 +644,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.gym.description",
                             Icon = "dumbbell",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "Gym Management",
                             NameKey = "modules.gym.name",
                             RequiresKeys = new string[0],
@@ -487,7 +656,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.waiter.description",
                             Icon = "concierge-bell",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "Waiter Ordering App",
                             NameKey = "modules.waiter.name",
                             RequiresKeys = new[] { "restaurant" },
@@ -500,7 +668,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.van-sales.description",
                             Icon = "truck",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "Van Sales App",
                             NameKey = "modules.van-sales.name",
                             RequiresKeys = new string[0],
@@ -513,7 +680,6 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             DescriptionKey = "modules.crm.description",
                             Icon = "users",
                             IsComingSoon = true,
-                            MinimumPlan = "Free",
                             Name = "CRM",
                             NameKey = "modules.crm.name",
                             RequiresKeys = new string[0],
@@ -642,6 +808,280 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.ToTable("saved_reports", "reports");
                 });
 
+            modelBuilder.Entity("PosSaas.Subscriptions.Domain.CompanySubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_company_subscriptions_one_per_company")
+                        .HasFilter("NOT \"IsDeleted\"");
+
+                    b.ToTable("company_subscriptions", "subscriptions");
+                });
+
+            modelBuilder.Entity("PosSaas.Subscriptions.Domain.Plan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("AllowedModuleKeys")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("MaxBranches")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("MaxUsers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("plans", "subscriptions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000001"),
+                            AllowedModuleKeys = new[] { "laundry" },
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Key = "trial",
+                            MaxBranches = 2,
+                            MaxUsers = 5,
+                            Name = "Trial",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000002"),
+                            AllowedModuleKeys = new[] { "laundry" },
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Key = "starter",
+                            MaxBranches = 1,
+                            MaxUsers = 5,
+                            Name = "Starter",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000003"),
+                            AllowedModuleKeys = new[] { "laundry", "supermarket", "restaurant", "waiter", "gym", "van-sales", "crm" },
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            Key = "professional",
+                            MaxBranches = 5,
+                            MaxUsers = 25,
+                            Name = "Professional",
+                            SortOrder = 3
+                        });
+                });
+
+            modelBuilder.Entity("PosSaas.Subscriptions.Domain.PlanPrice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<decimal>("MonthlyPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId", "Currency")
+                        .IsUnique();
+
+                    b.ToTable("plan_prices", "subscriptions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000010"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "INR",
+                            MonthlyPrice = 999m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000011"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "AED",
+                            MonthlyPrice = 59m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000012"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "SAR",
+                            MonthlyPrice = 59m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000013"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "QAR",
+                            MonthlyPrice = 59m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000014"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "OMR",
+                            MonthlyPrice = 6m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000015"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "KWD",
+                            MonthlyPrice = 5m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000016"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "BHD",
+                            MonthlyPrice = 6m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000002")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000020"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "INR",
+                            MonthlyPrice = 2499m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000021"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "AED",
+                            MonthlyPrice = 149m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000022"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "SAR",
+                            MonthlyPrice = 149m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000023"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "QAR",
+                            MonthlyPrice = 149m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000024"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "OMR",
+                            MonthlyPrice = 15m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000025"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "KWD",
+                            MonthlyPrice = 12m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        },
+                        new
+                        {
+                            Id = new Guid("0193f0a0-0000-7000-8000-000000000026"),
+                            CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Currency = "BHD",
+                            MonthlyPrice = 15m,
+                            PlanId = new Guid("0193f0a0-0000-7000-8000-000000000003")
+                        });
+                });
+
             modelBuilder.Entity("PosSaas.Sync.Domain.SyncCheckpoint", b =>
                 {
                     b.Property<Guid>("Id")
@@ -682,9 +1122,14 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Code")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -703,6 +1148,15 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
@@ -715,6 +1169,10 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_branches_single_head_office")
                         .HasFilter("\"IsHeadOffice\" AND NOT \"IsDeleted\"");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasFilter("NOT \"IsDeleted\"");
 
                     b.ToTable("branches", "tenancy");
                 });
@@ -734,8 +1192,21 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
 
                     b.Property<string>("DefaultLanguage")
                         .IsRequired()
@@ -751,15 +1222,28 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<string>("Plan")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<string>("SuspensionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("TaxMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("TaxRegistrationNo")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Timezone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -769,7 +1253,18 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
+                    b.HasIndex("Status");
+
                     b.ToTable("companies", "tenancy");
+                });
+
+            modelBuilder.Entity("PosSaas.Identity.Domain.RefreshToken", b =>
+                {
+                    b.HasOne("PosSaas.Identity.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("PosSaas.Identity.Domain.RolePermission", b =>
@@ -777,6 +1272,21 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasOne("PosSaas.Identity.Domain.Role", null)
                         .WithMany()
                         .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PosSaas.Identity.Domain.UserBranchAccess", b =>
+                {
+                    b.HasOne("PosSaas.Tenancy.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PosSaas.Identity.Domain.UserCompanyMembership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -808,6 +1318,30 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ModuleKey")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PosSaas.Subscriptions.Domain.CompanySubscription", b =>
+                {
+                    b.HasOne("PosSaas.Subscriptions.Domain.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PosSaas.Tenancy.Domain.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PosSaas.Subscriptions.Domain.PlanPrice", b =>
+                {
+                    b.HasOne("PosSaas.Subscriptions.Domain.Plan", null)
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

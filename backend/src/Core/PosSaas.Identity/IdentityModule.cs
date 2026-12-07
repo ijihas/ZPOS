@@ -1,4 +1,4 @@
-// Module entry point: users, company memberships, roles and the /api/auth endpoints.
+// Module entry point: users, sign-in and tokens, company memberships, staff, roles and permissions.
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +8,7 @@ using PosSaas.Identity.Domain;
 using PosSaas.Identity.Endpoints;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Permissions;
 using PosSaas.Tenancy.Application;
 
 namespace PosSaas.Identity;
@@ -21,8 +22,14 @@ public sealed class IdentityModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEntityConfigurationsFrom(typeof(IdentityModule).Assembly);
+        services.AddPermissions(IdentityPermissions.Definitions);
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddSingleton<PermissionCatalog>();
         services.AddScoped<CompanyAccessService>();
+        services.AddScoped<TokenIssuer>();
+        services.AddScoped<AuthService>();
+        services.AddScoped<StaffService>();
+        services.AddScoped<RoleService>();
         services.AddScoped<ICompanyMembershipDirectory, CompanyMembershipDirectory>();
     }
 
