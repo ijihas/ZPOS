@@ -10,7 +10,11 @@ export const fieldMessage = (t: TFunction, message?: string) => (message ? t(mes
 /** The server's localized message, or a generic one for network/unknown errors. */
 export function errorMessage(t: TFunction, error: unknown): string {
   if (isApiError(error)) {
-    if (error.status === 0 || error.status >= 500) return t('errors.server', { ns: 'common' })
+    // A gateway error, or a 5xx without the API's problem body (e.g. the dev proxy when the API is down),
+    // means the API was never reached.
+    const unreachable = error.status === 0 || [502, 503, 504].includes(error.status) || (error.status >= 500 && !error.problem.title)
+    if (unreachable) return t('errors.network', { ns: 'common' })
+    if (error.status >= 500) return t('errors.server', { ns: 'common' })
     return error.problem.title ?? t('errors.generic', { ns: 'common' })
   }
   if (error instanceof TypeError) return t('errors.network', { ns: 'common' })
