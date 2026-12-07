@@ -1,6 +1,4 @@
 // Shapes of /api/companies/mine and /api/modules (see backend MyCompanyResponse, ModuleResponse).
-export type BusinessType = 'Laundry' | 'Supermarket' | 'Restaurant' | 'Gym' | 'VanSales'
-
 export type TaxMode = 'None' | 'IndiaGST' | 'GCCVAT'
 
 export type CompanyStatus = 'Active' | 'Suspended'
@@ -20,11 +18,13 @@ export type Company = {
   id: string
   name: string
   code: string
-  businessType: BusinessType
+  industry: string | null
   country: string
   currency: string
   timezone: string
   taxMode: TaxMode
+  taxRegistrationNo: string | null
+  address: string | null
   status: CompanyStatus
   logoUrl: string | null
   defaultLanguage: string
@@ -39,6 +39,8 @@ export type AppModule = {
   key: string
   requiresKeys: string[]
   isComingSoon: boolean
+  /** Inventory & Accounts: on for every company, cannot be disabled. */
+  isAlwaysOn: boolean
   includedInPlan: boolean
   status: ModuleStatus
   enabledAt: string | null

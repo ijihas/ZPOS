@@ -227,3 +227,44 @@ Phase 1 resolved the two recorded conflicts on the backend:
   - profile editing is Phase 3;
   - no frontend unit-test runner (the checks were the type-checked build, oxlint and the browser walk);
   - platform-admin UI is Phase 9.
+
+## 12. v2 rework of Phases 0–2 (for review)
+
+Spec v2 (`docs/PRODUCT_SPEC.md`) and the Figma screens changed the sign-up flow and the application catalogue. Phases 0–2 were reworked to match.
+
+- **Modules:**
+  - Supermarket was renamed to **Inventory & Accounts** (`PosSaas.Modules.InventoryAccounts`, key `inventory-accounts`). It is always on: staged for every new company, cannot be disabled and skips the plan gate (D-022).
+  - **Retail POS** (`retail-pos`) is a new coming-soon stub.
+  - Laundry, Retail POS, Restaurant, Gym and Van Sales require Inventory & Accounts.
+  - The Inventory & Accounts permissions (inventory/accounts groups) are registered with their default role grants.
+- **Companies:**
+  - `BusinessType` was removed; a company now has an optional `Industry` (fixed list, `GET /api/companies/industries`) and `Address`.
+  - `GET /api/companies/countries` adds the dial code, phone digit counts and the tax-number label (GSTIN or TRN). Qatar and Kuwait have no VAT yet (D-026).
+  - `POST /api/companies` returns `{ company, session }`, and the new company is selected at once.
+- **Sign-up (spec 4.1, Figma "Complete Your Account"):**
+  - Fields: business name, email, phone with country code (per-country digit rules), WhatsApp (or "same as phone"), password and confirmation, and an optional referral code.
+  - The password policy requires 8+ characters with an uppercase letter, a lowercase letter, a digit and a special character, on both server and client. It also applies to staff passwords.
+  - The "Setting up" and "Account Created" dialogs and the Figma button states are in place.
+  - Sign-up creates the account only, with no company (D-021, D-025).
+- **Sessions:**
+  - The refresh token moved to an httpOnly cookie, and "Remember me" was added to sign-in (D-017 update).
+  - `user.signed_up` and `company.created` are audited.
+- **Launcher (Figma):**
+  - "Welcome, {business name}".
+  - Before the first company exists, the company card shows a "Create your first company" empty state, and the app cards appear disabled (`GET /api/modules/catalogue`).
+  - All apps are in one grid with Active · Included / Active / Set up (with confirmation) / Coming soon states. This supersedes D-019 (D-024).
+  - Companies are created in a modal. The `/onboarding` wizard was removed.
+- **Settings:**
+  - Company profile shows industry, tax number and address.
+  - Applications shows Inventory & Accounts as "Included with every company".
+  - Roles has labels for the inventory and accounts permission groups.
+- **Seed:** "Fresh Mart Trading" (UAE; head office and Al Barsha), with `owner@freshmart.demo`, `manager@freshmart.demo`, `rahul.cashier` and `sara.staff` (see README).
+- **Migration:** `SignupV2CompanyIndustryAndInventoryAccounts`. It moves BusinessType into Industry, adds the user's v2 fields and `RefreshToken.Persistent`, and activates Inventory & Accounts for existing companies. Its Down reverses these changes.
+- **Verified:**
+  - `dotnet build`; `dotnet test` (96 unit, 56 integration); `npm run build`; oxlint.
+  - A headless-Edge walk on the real API covered: sign-up validation → Setting up → Account Created → empty launcher → create company (UAE fills AED/Asia/Dubai, TRN label) → set up Laundry → sign out → wrong password → sign in with the cookie (httpOnly, `/api/auth`, Strict; no refresh token in localStorage) → Arabic RTL at 375px. No console errors.
+- **Not done / open:**
+  - Email verification (feature flag off) and the referral programme: "Apply" only checks the format.
+  - Profile editing comes in Phase 3.
+  - Inventory & Accounts screens are a placeholder until Phases 3–5.
+  - The phone rules exist in two copies, server and client (D-023).

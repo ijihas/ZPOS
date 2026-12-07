@@ -1,18 +1,29 @@
 {
   "loading": "Loading…",
-  "actions": { "close": "Close", "cancel": "Cancel", "save": "Save", "reset": "Reset" },
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "reset": "Reset"
+  },
   "validation": {
     "required": "This field is required.",
     "tooLong": "This is too long.",
     "email": "Enter a valid email address.",
     "passwordTooShort": "Use at least 8 characters.",
-    "chooseBusinessType": "Choose a business type.",
     "currency": "Use a 3-letter currency code, e.g. INR.",
     "chooseRole": "Choose a role.",
     "chooseBranch": "Choose at least one branch, or give access to all branches.",
     "username": "3–32 characters: lowercase letters, digits, dot, dash or underscore.",
     "pin": "The PIN is exactly 4 digits.",
-    "passwordOrPin": "A username login needs a password or a PIN."
+    "passwordOrPin": "A username login needs a password or a PIN.",
+    "passwordUppercase": "Add an uppercase letter.",
+    "passwordLowercase": "Add a lowercase letter.",
+    "passwordDigit": "Add a number.",
+    "passwordSpecial": "Add a special character.",
+    "passwordMismatch": "The passwords do not match.",
+    "phone": "Enter a valid phone number for the selected country.",
+    "referralCode": "Use 4–20 letters or digits."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -28,7 +39,10 @@
     "permissionBody": "Your role does not include this permission. Ask the company owner if you need it.",
     "backToLauncher": "Back to Application Launcher"
   },
-  "notFound": { "title": "Page not found", "body": "The link may be old or mistyped." },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may be old or mistyped."
+  },
   "placeholders": {
     "note": "These screens are built in a later phase.",
     "catalog": "Catalog",
@@ -40,7 +54,8 @@
     "restaurant": "Restaurant POS",
     "waiter": "Waiter ordering",
     "kitchen": "Kitchen display",
-    "supermarket": "Supermarket POS",
+    "retailPos": "Retail POS",
+    "inventoryAccounts": "Inventory & Accounts",
     "zohoCrm": "Zoho CRM"
   }
 }

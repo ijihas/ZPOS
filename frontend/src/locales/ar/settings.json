@@ -16,16 +16,25 @@
     "readOnlyNote": "يتوفر تعديل بيانات الشركة مع إعدادات الشركة.",
     "name": "الاسم",
     "code": "رمز الشركة",
-    "businessType": "نوع النشاط",
+    "industry": "مجال النشاط",
     "country": "الدولة",
     "currency": "العملة",
     "timezone": "المنطقة الزمنية",
     "taxMode": "الضريبة",
+    "taxNumber": "رقم التسجيل الضريبي",
+    "address": "العنوان",
     "language": "اللغة الافتراضية",
     "headOffice": "المكتب الرئيسي"
   },
-  "taxModes": { "None": "بلا ضريبة", "IndiaGST": "ضريبة السلع والخدمات (الهند)", "GCCVAT": "ضريبة القيمة المضافة (الخليج)" },
-  "branchStatus": { "Active": "نشط", "Inactive": "غير نشط" },
+  "taxModes": {
+    "None": "بلا ضريبة",
+    "IndiaGST": "ضريبة السلع والخدمات (الهند)",
+    "GCCVAT": "ضريبة القيمة المضافة (الخليج)"
+  },
+  "branchStatus": {
+    "Active": "نشط",
+    "Inactive": "غير نشط"
+  },
   "branches": {
     "title": "الفروع",
     "description": "متاجرك وبيانات الاتصال بها.",
@@ -95,7 +104,7 @@
     "usernameHint": "مثال: arjun.cashier",
     "phone": "الهاتف",
     "password": "كلمة المرور",
-    "passwordHint": "8 أحرف على الأقل. اتركها فارغة لموظف يستخدم رمز PIN فقط.",
+    "passwordHint": "8 أحرف على الأقل تتضمن حرفًا كبيرًا وصغيرًا ورقمًا ورمزًا. اتركها فارغة لموظف يستخدم رمز PIN فقط.",
     "passwordHintEmail": "اتركها فارغة إذا كان لهذا البريد حساب بالفعل.",
     "pinLabel": "رمز PIN لنقطة البيع",
     "pinHint": "4 أرقام، لتبديل المستخدم بسرعة عند نقطة البيع.",
@@ -142,7 +151,9 @@
     "orders": "الطلبات",
     "reports": "التقارير",
     "sync": "المزامنة دون اتصال",
-    "laundry": "المغسلة"
+    "laundry": "المغسلة",
+    "inventory": "المخزون",
+    "accounts": "الحسابات"
   },
   "permissions": {
     "branches.manage": "إدارة الفروع",
@@ -170,7 +181,16 @@
     "laundry.payment.collect": "تحصيل المدفوعات",
     "laundry.pricelist.manage": "إدارة قائمة الأسعار",
     "laundry.delivery.manage": "إدارة الاستلام والتوصيل",
-    "laundry.reports.view": "عرض تقارير المغسلة"
+    "laundry.reports.view": "عرض تقارير المغسلة",
+    "inventory.items.view": "عرض الأصناف والمخزون",
+    "inventory.items.manage": "إدارة الأصناف",
+    "inventory.purchases.manage": "إدارة المشتريات",
+    "inventory.stock.adjust": "تسوية المخزون",
+    "inventory.stock.transfer": "تحويل المخزون بين الفروع",
+    "accounts.view": "عرض الحسابات والتقارير",
+    "accounts.post": "ترحيل السندات",
+    "accounts.journal.manual": "ترحيل قيود يومية يدوية",
+    "accounts.period.lock": "إقفال الفترات المحاسبية"
   },
   "modules": {
     "title": "التطبيقات",
@@ -181,9 +201,15 @@
     "enabled": "تم تفعيل {{name}}.",
     "disabled": "تم تعطيل {{name}}.",
     "disableTitle": "تعطيل {{name}}؟",
-    "disableBody": "ستُخفى شاشاته عن الجميع في هذه الشركة. تُحفظ البيانات وتعود عند التفعيل مجددًا."
+    "disableBody": "ستُخفى شاشاته عن الجميع في هذه الشركة. تُحفظ البيانات وتعود عند التفعيل مجددًا.",
+    "alwaysOn": "مضمّن مع كل شركة"
   },
-  "subscriptionStatus": { "Trial": "تجربة", "Active": "نشط", "PastDue": "مستحق الدفع", "Cancelled": "ملغى" },
+  "subscriptionStatus": {
+    "Trial": "تجربة",
+    "Active": "نشط",
+    "PastDue": "مستحق الدفع",
+    "Cancelled": "ملغى"
+  },
   "subscription": {
     "title": "الاشتراك",
     "description": "باقتك ومقدار استخدامك لها.",

@@ -18,7 +18,7 @@ export function RequireAuth() {
 /**
  * Login/sign-up pages: a user who arrives already signed in goes to the launcher instead.
  * A sign-in that happens on the page is left to the page, which knows where to go next
- * (onboarding after sign-up, the original page after login); redirecting here would unmount
+ * (the "Account Created" dialog after sign-up, the original page after login); redirecting here would unmount
  * it before its navigate runs.
  */
 export function GuestOnly() {

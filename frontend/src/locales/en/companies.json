@@ -1,0 +1,49 @@
+{
+  "countries": {
+    "IN": "India",
+    "AE": "United Arab Emirates",
+    "SA": "Saudi Arabia",
+    "QA": "Qatar",
+    "OM": "Oman",
+    "KW": "Kuwait",
+    "BH": "Bahrain"
+  },
+  "industries": {
+    "laundry": "Laundry & dry cleaning",
+    "supermarket": "Supermarket",
+    "grocery": "Grocery",
+    "restaurant": "Restaurant",
+    "cafe": "Café",
+    "retail": "Retail store",
+    "fashion": "Fashion & apparel",
+    "electronics": "Electronics",
+    "pharmacy": "Pharmacy",
+    "hardware": "Hardware & building",
+    "gym": "Gym & fitness",
+    "distribution": "Distribution & wholesale",
+    "services": "Services",
+    "other": "Other"
+  },
+  "create": {
+    "title": "Create a new company",
+    "subtitle": "Each company has its own branches, staff, stock and books. Inventory & Accounts is included.",
+    "name": "Company name",
+    "namePlaceholder": "e.g. Fresh Clean Laundry",
+    "country": "Country",
+    "countryPlaceholder": "Choose a country",
+    "currency": "Currency",
+    "currencyHint": "Set from the country; you can change it.",
+    "timezone": "Timezone",
+    "industry": "Industry",
+    "industryPlaceholder": "Choose an industry",
+    "taxNumber": "Tax registration number",
+    "taxNumberHint": "If you are registered. You can add it later.",
+    "address": "Address",
+    "addressPlaceholder": "Street, area, city",
+    "optional": "Optional",
+    "cancel": "Cancel",
+    "submit": "Create company",
+    "submitting": "Creating company…",
+    "created": "{{name}} is ready. Inventory & Accounts is active."
+  }
+}

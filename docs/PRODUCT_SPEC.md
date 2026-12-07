@@ -9,11 +9,14 @@
 ## 1. Product summary
 
 A subscription-based, multi-tenant SaaS for small retailers and service shops in **India and the Gulf (GCC)**.
-A business owner signs up, creates one or more **companies** (each with a business type such as Laundry or
-Supermarket), adds **branches** under each company, and enables **applications** (modules) for each company.
+A business owner signs up, creates one or more **companies**, adds **branches** under each company, and
+enables **applications** (modules) for each company. Every company always has **Inventory & Accounts**
+enabled; other applications (Laundry, Restaurant, …) are enabled per company with "Set up".
 
-- **MVP (target: 31 December 2026):** Laundry Management, plus the shared platform it needs.
-- **Later:** Supermarket POS, Restaurant POS, Waiter Ordering, Gym, Van Sales, CRM, integrations, AI assistant.
+- **MVP (target: 31 December 2026):** Inventory & Accounts (built first), then Laundry Management, plus the
+  shared platform they need.
+- **Later:** Retail POS (supermarket checkout), Restaurant POS, Waiter Ordering, Gym, Van Sales, CRM,
+  integrations, AI assistant.
 - **Scale target, year one:** up to ~1,000 companies, several branches each.
 
 ---
@@ -58,22 +61,51 @@ Supermarket), adds **branches** under each company, and enables **applications**
 
 ## 4. Accounts, companies, branches
 
-### 4.1 Onboarding flow
-1. New user signs up (name, email, phone, password, preferred language).
-2. User is asked to create their first company:
-   - Company name, business type (**Laundry** for MVP; Supermarket/Restaurant/Gym/Van Sales shown as
-     "Coming soon"), country (India / UAE / Saudi Arabia / Qatar / Oman / Kuwait / Bahrain), currency
-     (auto from country, editable), timezone, tax registration number (optional at signup).
+### 4.1 Signup and onboarding flow
+Figma file: `https://www.figma.com/design/fUa7nroReE7ItjlRC1diy1/Untitled` — frames
+"Complete Your Account — Desktop/Mobile" (175:229 / 175:230), "Creating Account — Desktop/Mobile"
+(175:233 / 175:234), "Account Created — Desktop/Mobile" (175:231 / 175:232),
+"Create account button states" (175:257), "Application Launcher — New Account / Mobile" (175:562 / 175:763).
+
+1. **Sign up** ("Complete Your Account" screen) — account/user information only, no company yet:
+   - Business Name * (the account's display name; used in "Welcome, {Business Name}")
+   - Email Address * (normal editable input for now — **no email verification in this version**; the
+     "Email Verified" badge/locked state is hidden behind a feature flag for later)
+   - Phone Number * with country code picker (India + 6 GCC countries; default guessed from browser
+     locale/timezone, else India)
+   - WhatsApp Number with "Same as phone number" checkbox (checked = field disabled and mirrors phone)
+   - Password * with 3-segment strength bar and live checklist: at least 8 characters, one uppercase,
+     one lowercase, one number, one special character
+   - Confirm Password *
+   - Referral Code (optional) with "Apply" — validates format only and is saved; no rewards yet
+   - **Create Account** button states: default, hover, disabled (until the form is valid), loading
+     ("Creating account..." with spinner), success ("Account Created" green).
+   - Only **email** is unique across the platform.
+2. On submit, a **"Setting up your account"** modal (spinner, "Creating account...") shows over the form —
+   visible for at least ~1 second.
+3. On success, an **"Account Created"** modal replaces it (green check, "Your account and business profile have
+   been created successfully.", button **Continue to Dashboard →**). The user is already logged in.
+4. **Continue to Dashboard** opens the **Application Launcher**. A new user has no company yet → empty state
+   "Create your first company" with the **Create New Company** button; application cards are shown disabled
+   until a company exists.
+5. **Create New Company** (modal or page): company name *, country *, currency * (auto from country,
+   editable), timezone * (auto from country), industry (optional, for reports only), tax registration
+   number (GSTIN/TRN, optional), address (optional).
    - A first branch is created automatically and marked **Head office**.
-   - The module matching the business type is enabled (Laundry → `laundry`).
-3. User lands in the **Application Launcher** (see design screenshot) for that company.
-4. The same user can later create more companies (e.g. a second company for a supermarket) and add more branches
-   to each company.
+   - **Inventory & Accounts** (`inventory-accounts`) is enabled automatically — for every company, always on,
+     cannot be disabled (card shows "Active · Included").
+   - A **14-day trial** subscription starts for the company.
+   - The new company becomes the selected company in the launcher.
+6. Other applications are enabled per company from the launcher with **Set up**.
+7. The same user can create more companies and add more branches to each company.
 
 ### 4.2 Entities
-- **User** — Id, FullName, Email (unique), Phone, PasswordHash, PreferredLanguage, IsPlatformAdmin, Status.
-- **Company** — Id, Name, Code (unique, e.g. `FMT-001`), BusinessType, Country, Currency, Timezone,
-  TaxRegistrationNo, TaxMode, LogoUrl, DefaultLanguage, Status, CreatedByUserId.
+- **User** — Id, BusinessName (account display name), Email (unique), PhoneCountryCode, Phone,
+  WhatsAppCountryCode, WhatsAppNumber, PasswordHash, ReferralCode (optional), PreferredLanguage,
+  IsPlatformAdmin, EmailVerified (false for now), Status, CreatedAt.
+- **Company** — Id, Name, Code (unique, auto-generated from name, e.g. `FMT-001`), Industry (optional),
+  Country, Currency, Timezone, TaxRegistrationNo, TaxMode (auto from country: India → IndiaGST,
+  GCC → GCCVAT), Address, LogoUrl, DefaultLanguage, Status, CreatedByUserId.
 - **Branch** — Id, CompanyId, Name, Code, Address, Phone, IsHeadOffice, Status.
 - **UserCompanyMembership** — UserId, CompanyId, RoleId, IsActive, AllBranches (bool), JoinedAt.
 - **UserBranchAccess** — MembershipId, BranchId (used when AllBranches = false).
@@ -190,13 +222,40 @@ In-app notifications (bell + unread count) delivered via SignalR, e.g. "Order LD
   orders by status, customer outstanding balances, staff/cashier performance, day-end report.
 - Export CSV and PDF.
 
-### 5.12 Inventory (shared core — built later with Supermarket, documented now)
-- Stock ledger (append-only `StockTransactions`) + per-branch `ItemStock` snapshot.
-- Valuation: **weighted average cost** (FIFO/batch/expiry later). Cost stored on each sale line.
-- Purchases: supplier bills + goods received. Suppliers master.
-- Stock transfers between branches (and vans later).
+### 5.12 Inventory & Accounts module (`inventory-accounts`) — always enabled, built FIRST
+Renamed from "Supermarket POS". Card: "Inventory & Accounts — Products, stock, purchases and accounting".
+Enabled automatically for every company and cannot be disabled. Other apps (Laundry, Retail POS,
+Restaurant, Van Sales…) use it for products, stock and accounting.
+
+**Inventory**
+- Products/items: name (en/ar), SKU, barcode(s), category, brand, unit of measure + alternate units with
+  conversion, item type (Stock item / Service / Non-stock), purchase price, selling price, tax rate,
+  HSN/SAC, reorder level, image, active.
+- Stock per branch: append-only `StockTransactions` ledger + `ItemStock` snapshot (qty, avg cost, value).
+- Valuation: **weighted average cost** (FIFO/batch/expiry later). Cost stored on every outgoing line.
+- Suppliers master (contact, tax no., opening balance, payment terms).
+- Purchases: purchase orders (optional), purchase invoices (posting increases stock and supplier balance),
+  purchase returns, duplicate supplier-invoice check, attach documents.
+- Stock transfers between branches (at cost), stock adjustments (damage, expiry, count corrections) with
+  reason, opening stock.
 - **Negative stock allowed with a warning.**
-- Laundry MVP does not need stock tracking (consumables tracking is optional later).
+- Reports: stock on hand, stock valuation, stock movement, low stock / reorder, purchase register.
+
+**Accounts**
+- Chart of accounts (seeded per country template: India / GCC) with groups: Assets, Liabilities, Equity,
+  Income, Expenses; editable sub-accounts.
+- Double-entry journal: every posting creates balanced journal entries (debit = credit), never edited —
+  reversed with a new entry.
+- **Automatic postings** from other modules: sales/invoices (income + tax payable + receivable or cash),
+  payments received, purchases (inventory/expense + tax receivable + payable), supplier payments,
+  stock adjustments, cost of goods sold, cash in/out from shifts.
+- Manual journal entries (permission), expenses with categories, cash and bank accounts, payments
+  to suppliers, receipts from customers, contra (cash ↔ bank).
+- Customer and supplier ledgers and outstanding balances (receivables / payables, ageing).
+- Financial year per company; period lock (no postings before a locked date).
+- Reports: day book, ledger, trial balance, profit & loss, balance sheet, cash book/bank book,
+  tax reports (GST / VAT), receivables & payables ageing. Export CSV/PDF.
+- Laundry (and every future sales module) posts its sales, payments and expenses here automatically.
 
 ### 5.13 Localization
 English and Arabic, full RTL layout support, numbers/dates via `Intl` with company timezone.
@@ -215,7 +274,9 @@ Backend validation/error messages localized. All UI strings in translation files
 
 ---
 
-## 6. MVP module: Laundry Management (`laundry`)
+## 6. MVP module: Laundry Management (`laundry`) — built after Inventory & Accounts
+Laundry services are items of type *Service* in Inventory & Accounts; laundry orders post sales, tax and
+payments to Accounts automatically.
 
 ### 6.1 Price list (per piece)
 - **Garment types** (e.g. Shirt, Trousers, Saree, Kandura/Thobe, Abaya, Bedsheet, Blanket, Suit 2-pc).
@@ -267,7 +328,7 @@ plus `Cancelled` (with reason, permission-controlled).
 
 | Phase | Scope |
 |---|---|
-| Supermarket POS | Barcode billing, items/variants/units, inventory (weighted average), purchases, suppliers, transfers, weighing-scale barcodes |
+| Retail POS | Supermarket/retail checkout counter (barcode billing, held bills, weighing-scale barcodes) built on Inventory & Accounts |
 | Restaurant POS + Waiter app | Tables, KOT, kitchen display/printer, split bills, dine-in/takeaway/delivery; waiter app requires Restaurant |
 | Gym | Members, plans, attendance, renewals |
 | Van Sales | Routes, van stock, collections, mobile app |

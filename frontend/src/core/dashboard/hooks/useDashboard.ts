@@ -1,11 +1,12 @@
 // TanStack Query hooks for companies and modules; components use these, never the API module directly.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/shared/api/session'
-import { disableModule, enableModule, getCompanyModules, getMyCompanies } from '../data/dashboardApi'
+import { disableModule, enableModule, getCompanyModules, getModuleCatalogue, getMyCompanies } from '../data/dashboardApi'
 
 export const dashboardKeys = {
   companies: ['companies', 'mine'] as const,
   modules: (companyId: string | null | undefined) => ['modules', companyId] as const,
+  catalogue: ['modules', 'catalogue'] as const,
 }
 
 export function useMyCompanies() {
@@ -46,4 +47,9 @@ export function useToggleModule() {
         queryClient.invalidateQueries({ queryKey: dashboardKeys.companies }),
       ]),
   })
+}
+
+/** The application catalogue without a company (launcher empty state). */
+export function useModuleCatalogue(enabled: boolean) {
+  return useQuery({ queryKey: dashboardKeys.catalogue, queryFn: getModuleCatalogue, enabled, staleTime: 5 * 60_000 })
 }

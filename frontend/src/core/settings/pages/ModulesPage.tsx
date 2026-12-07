@@ -62,8 +62,13 @@ export default function ModulesPage() {
                   <StatusBadge tone="info" label={t('status.ComingSoon', { ns: 'dashboard' })} />
                 ) : (
                   <>
-                    <StatusBadge tone={active ? 'success' : 'neutral'} label={t(`status.${app.status}`, { ns: 'dashboard' })} />
-                    {active ? (
+                    <StatusBadge
+                      tone={active ? 'success' : 'neutral'}
+                      label={t(active && app.isAlwaysOn ? 'status.ActiveIncluded' : `status.${app.status}`, { ns: 'dashboard' })}
+                    />
+                    {active && app.isAlwaysOn ? (
+                      <span className="text-xs text-muted">{t('modules.alwaysOn')}</span>
+                    ) : active ? (
                       <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => setDisabling(app)}>
                         {t('modules.disable')}
                       </Button>

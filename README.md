@@ -1,6 +1,6 @@
 # POS SaaS
 
-Multi-tenant point-of-sale SaaS for laundries, supermarkets and restaurants.
+Multi-tenant business SaaS (inventory & accounts, laundry, retail and restaurant POS) for India and the GCC.
 Modular-monolith .NET 10 API + offline-first React client. See [docs/architecture.md](docs/architecture.md).
 
 ## Prerequisites
@@ -41,18 +41,19 @@ In Development the API seeds these accounts at startup (`Seed` section of `appse
 | Login | Password | PIN | Role |
 |---|---|---|---|
 | `admin@businesshub.local` | `Admin@12345` | | Platform admin |
-| `owner@freshclean.demo` | `Demo@12345` | | Owner of "Fresh Clean Laundry" (all branches) |
-| `manager@freshclean.demo` | `Demo@12345` | 1111 | Manager (all branches) |
-| `arjun.cashier` | `Demo@12345` | 2222 | Cashier (head office) |
-| `ravi.staff` | | 3333 | Staff (Indiranagar branch; PIN only) |
+| `owner@freshmart.demo` | `Demo@12345` | | Owner of "Fresh Mart Trading" (UAE; Inventory & Accounts and Laundry active) |
+| `manager@freshmart.demo` | `Demo@12345` | 1111 | Manager (all branches) |
+| `rahul.cashier` | `Demo@12345` | 2222 | Cashier (head office) |
+| `sara.staff` | | 3333 | Staff (Al Barsha branch; PIN only) |
 
 ### Main endpoints (Phase 1)
 - Auth: `POST /api/auth/signup`, `login`, `refresh`, `logout`, `select-company`, `pin-login`; `GET /api/auth/me`, `/api/auth/pin-users`.
-- Companies: `GET /api/companies/mine`, `POST /api/companies`, `GET /api/companies/countries`, `/business-types`.
+- Companies: `GET /api/companies/mine`, `POST /api/companies` (returns the company and a session inside it), `GET /api/companies/countries`, `/industries`.
 - Company admin: `/api/branches`, `/api/staff`, `/api/roles`, `/api/modules`, `GET /api/subscription`.
+- `GET /api/modules/catalogue`: every app, for a signed-in user with no company yet.
 - Platform admin: `/api/admin/companies`, `/api/admin/stats`, `/api/admin/plans`.
 
-A login returns a user token; call `select-company` to get a company token (needed by everything under "Company admin").
+A login returns a user access token in the body and the refresh token in an httpOnly cookie (`possaas_rt`, path `/api/auth`); `refresh` and `logout` read that cookie. Call `select-company` to get a company token (needed by everything under "Company admin").
 - Phase 2 adds `POST /api/auth/forgot-password` (accepts any well-formed email; no email is sent yet).
 
 ## 3. Frontend (frontend/)
@@ -62,7 +63,7 @@ npm install
 npm run dev                   # http://localhost:5173 — /api and /hubs are proxied to :5045
 npm run build                 # type-check + production build
 ```
-Open http://localhost:5173, sign up and follow the onboarding wizard, or sign in with a seed account above. "Switch user" in the sidebar opens the POS PIN screen.
+Open http://localhost:5173, sign up (then create your first company from the launcher), or sign in with a seed account above. "Switch user" in the sidebar opens the POS PIN screen.
 
 ## Layout
 ```

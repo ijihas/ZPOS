@@ -1,4 +1,4 @@
-// Company profile (read-only for now): identity, country, currency, timezone, tax mode and the head office.
+// Company profile (read-only for now): identity, industry, country, currency, timezone, tax, address and the head office.
 // Editing these comes with company settings in Phase 3.
 import { useTranslation } from 'react-i18next'
 import { useBranches } from '@/core/settings/api'
@@ -16,11 +16,13 @@ export default function CompanyProfilePage() {
     ? [
         [t('company.name'), c.name],
         [t('company.code'), c.code],
-        [t('company.businessType'), t(`businessTypes.${c.businessType}`, { ns: 'dashboard' })],
-        [t('company.country'), t(`countries.${c.country}`, { ns: 'onboarding', defaultValue: c.country })],
+        [t('company.industry'), c.industry ? t(`industries.${c.industry}`, { ns: 'companies', defaultValue: c.industry }) : undefined],
+        [t('company.country'), t(`countries.${c.country}`, { ns: 'companies', defaultValue: c.country })],
         [t('company.currency'), c.currency],
         [t('company.timezone'), c.timezone],
         [t('company.taxMode'), t(`taxModes.${c.taxMode}`)],
+        [t('company.taxNumber'), c.taxRegistrationNo ?? undefined],
+        [t('company.address'), c.address ?? undefined],
         [t('company.language'), c.defaultLanguage === 'ar' ? 'العربية' : 'English'],
         [t('company.headOffice'), headOffice ? `${headOffice.name} (${headOffice.code})` : undefined],
       ]

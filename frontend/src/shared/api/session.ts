@@ -1,11 +1,11 @@
-// The signed-in session (tokens + company/branch scope), persisted in localStorage and observable from React.
+// The signed-in session (access token + company/branch scope), persisted in localStorage and observable from React.
+// The refresh token is not here: the API keeps it in an httpOnly cookie that page scripts cannot read (DECISIONS D-017).
 import { useSyncExternalStore } from 'react'
 
 /** Mirrors the API's AuthTokensResponse (POST /api/auth/login, /signup, /refresh, /select-company, /pin-login). */
 export type Session = {
   accessToken: string
   accessTokenExpiresAt: string
-  refreshToken: string
   refreshTokenExpiresAt: string
   userId: string
   /** Null for a user token (after login/signup, before a company is selected). */
@@ -36,6 +36,16 @@ function emit() {
 }
 
 export function getSession(): Session | null {
+  return current
+}
+
+/** Re-reads the stored session (another tab may have refreshed it) and adopts it. */
+export function reloadSession(): Session | null {
+  const stored = read()
+  if (stored?.accessToken !== current?.accessToken) {
+    current = stored
+    emit()
+  }
   return current
 }
 

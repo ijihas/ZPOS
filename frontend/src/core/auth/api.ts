@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import i18n from 'i18next'
 import { api } from '@/shared/api/client'
-import { getSession, setSession, useSession, type Session } from '@/shared/api/session'
+import { setSession, useSession, type Session } from '@/shared/api/session'
 
 export type MeCompany = {
   id: string
@@ -17,18 +17,38 @@ export type MeCompany = {
 
 export type Me = {
   id: string
+  /** Display name: the business name for an account that signed up, the person's name for staff. */
   fullName: string
+  businessName: string | null
   email: string | null
+  emailVerified: boolean
   username: string | null
+  phoneCountryCode: string | null
   phone: string | null
+  whatsAppCountryCode: string | null
+  whatsAppNumber: string | null
   preferredLanguage: string
   isPlatformAdmin: boolean
+  companyCount: number
   company: MeCompany | null
 }
 
 export type PinUser = { userId: string; fullName: string; role: string; locked: boolean }
 
-export type SignupInput = { fullName: string; email: string; phone: string; password: string; preferredLanguage: string }
+/** POST /api/auth/signup (spec 4.1 step 1): account details only, no company. */
+export type SignupInput = {
+  businessName: string
+  email: string
+  phoneCountryCode: string
+  phone: string
+  whatsAppSameAsPhone: boolean
+  whatsAppCountryCode?: string
+  whatsAppNumber?: string
+  password: string
+  confirmPassword: string
+  referralCode?: string
+  preferredLanguage: string
+}
 
 export const authKeys = {
   me: (s: Session | null) => ['me', s?.userId, s?.companyId, s?.branchId] as const,
@@ -36,7 +56,7 @@ export const authKeys = {
 }
 
 /** Company-scoped data belongs to the previous scope after a switch: drop it all. */
-function startSession(queryClient: QueryClient, session: Session | null) {
+export function startSession(queryClient: QueryClient, session: Session | null) {
   queryClient.clear()
   setSession(session)
 }
@@ -49,7 +69,7 @@ export function useMe() {
 export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { login: string; password: string }) => api.post<Session>('/auth/login', input, { anonymous: true }),
+    mutationFn: (input: { login: string; password: string; rememberMe: boolean }) => api.post<Session>('/auth/login', input, { anonymous: true }),
     onSuccess: (session) => startSession(queryClient, session),
   })
 }
@@ -72,18 +92,15 @@ export function useForgotPassword() {
 export function useLogout() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () => {
-      const refreshToken = getSession()?.refreshToken
-      // Best effort: the local session ends even if the server cannot be reached.
-      if (refreshToken) await api.post<void>('/auth/logout', { refreshToken }, { anonymous: true }).catch(() => undefined)
-    },
+    // Best effort: the server revokes the cookie's session and clears it; the local session ends even if that fails.
+    mutationFn: () => api.post<void>('/auth/logout', undefined, { anonymous: true }).catch(() => undefined),
     onSettled: () => startSession(queryClient, null),
   })
 }
 
-/** select-company: a company (and optionally branch) token; the previous refresh token is revoked. */
+/** select-company: a company (and optionally branch) token; the device's previous session (cookie) is revoked. */
 export async function selectCompany(queryClient: QueryClient, companyId: string, branchId?: string | null): Promise<Session> {
-  const session = await api.post<Session>('/auth/select-company', { companyId, branchId, refreshToken: getSession()?.refreshToken })
+  const session = await api.post<Session>('/auth/select-company', { companyId, branchId })
   startSession(queryClient, session)
   return session
 }

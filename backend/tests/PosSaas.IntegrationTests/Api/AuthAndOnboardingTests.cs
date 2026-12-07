@@ -41,6 +41,14 @@ public class AuthAndOnboardingTests(ApiFixture fixture)
         Assert.False(me.GetProperty("emailVerified").GetBoolean());
         Assert.Equal(0, me.GetProperty("companyCount").GetInt32());
         Assert.Empty((await _api.GetJsonAsync("/api/companies/mine", token)).EnumerateArray());
+
+        // Without a company the launcher still lists the apps, none enabled, Inventory & Accounts first.
+        var catalogue = (await _api.GetJsonAsync("/api/modules/catalogue", token)).EnumerateArray().ToList();
+        Assert.Equal(8, catalogue.Count);
+        Assert.Equal("inventory-accounts", catalogue[0].GetProperty("key").GetString());
+        Assert.True(catalogue[0].GetProperty("isAlwaysOn").GetBoolean());
+        Assert.All(catalogue, m => Assert.Equal("NotEnabled", m.GetProperty("status").GetString()));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _api.GetAsync("/api/modules/catalogue")).StatusCode);
     }
 
     [Theory]

@@ -1,4 +1,4 @@
-// Route table. Public: login, sign-up, forgot password. Signed in: launcher, onboarding. Inside a company:
+// Route table. Public: login, sign-up, forgot password. Signed in: the launcher (companies are created there). Inside a company:
 // the app shell (modules, settings), the POS screens and the PIN switch. Pages are code-split.
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { GuestOnly, RequireAuth, RequireCompany, RequireModule, RequirePermission } from '@/app/guards'
@@ -6,7 +6,8 @@ import { coreLinks, settingsSections } from '@/app/navigation'
 import { zohoCrmRoutes } from '@/integrations/zoho-crm/routes'
 import { laundryRoutes } from '@/modules/laundry/routes'
 import { restaurantPosRoutes, restaurantRoutes } from '@/modules/restaurant/routes'
-import { supermarketRoutes } from '@/modules/supermarket/routes'
+import { inventoryAccountsRoutes } from '@/modules/inventory-accounts/routes'
+import { retailPosRoutes } from '@/modules/retail-pos/routes'
 
 type PageModule = { default: React.ComponentType }
 
@@ -43,7 +44,6 @@ export const router = createBrowserRouter([
     Component: RequireAuth,
     children: [
       { path: '/', ...page(() => import('@/core/dashboard/ApplicationLauncherPage')) },
-      { path: '/onboarding', ...page(() => import('@/core/onboarding/OnboardingPage')) },
       { path: '/apps/:key', ...page(() => import('@/core/apps/AppPlaceholderPage')) },
       {
         Component: RequireCompany,
@@ -77,7 +77,8 @@ export const router = createBrowserRouter([
                 ],
               },
               moduleRoutes('laundry', laundryRoutes),
-              moduleRoutes('supermarket', supermarketRoutes),
+              moduleRoutes('inventory-accounts', inventoryAccountsRoutes),
+              moduleRoutes('retail-pos', retailPosRoutes),
               moduleRoutes('restaurant', restaurantRoutes),
               moduleRoutes('crm', zohoCrmRoutes),
             ],

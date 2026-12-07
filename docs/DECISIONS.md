@@ -199,6 +199,13 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - The API client refreshes when the access token has under 30 seconds left, and once more after a 401. Refreshes are single-flight, so parallel requests share one rotation (a second rotation would trip reuse detection).
   - A failed refresh clears the session, and the route guards send the user to `/login`.
 - **Consequences:** a script that runs on the page could read the tokens. This is acceptable for now. Moving the refresh token to an httpOnly cookie is a later hardening step that needs an API change.
+- **Update (8 Dec 2026, v2 rework):** the refresh token has moved to an httpOnly cookie, so page scripts can no longer read it.
+  - The cookie is `possaas_rt` with `Path=/api/auth`, `SameSite=Strict` and `Secure`.
+  - "Remember me" makes it persistent; without it, it is a browser-session cookie. That choice is stored per token (`RefreshToken.Persistent`) and carried over on rotation, select-company and PIN login.
+  - The JSON body no longer contains the refresh token. `refresh` and `logout` read the cookie, and `logout` clears it.
+  - The stored session holds only the access token and scope.
+  - Refreshes are serialized across tabs with `navigator.locks`. Before refreshing, the client re-reads localStorage, because another tab may already have rotated the cookie.
+  - Only the access token (15 minutes) is still readable by scripts.
 
 ## D-018: Switching company or branch clears the query cache
 - **Date / phase:** 7 Dec 2026, Phase 2.
@@ -206,7 +213,7 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
 - **Decision:** a switch calls `POST /api/auth/select-company`, then clears the TanStack Query cache and stores the new session. Login, sign-up, PIN login and logout clear the cache too.
 - **Consequences:** every switch refetches. Query keys don't need a company id.
 
-## D-019: The launcher lists active apps first, then "More applications"
+## D-019: The launcher lists active apps first, then "More applications" (superseded by D-024)
 - **Date / phase:** 7 Dec 2026, Phase 2.
 - **Context:** the spec asks for module cards marked Active, Not enabled or Coming soon. Earlier feedback asked that apps that aren't enabled not crowd the launcher.
 - **Decision:** the main grid shows only Active apps. Every other app appears below in a separate "More applications" section, either Not enabled (with an Enable button for users with `modules.manage`) or Coming soon. Opening a Coming-soon app's URL shows "coming soon", not "not enabled".
@@ -220,3 +227,68 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - The company profile is read-only. Editing it comes with company settings in Phase 3.
   - "Profile" in the user menu opens Settings for now.
 - **Consequences:** each stub is marked with a TODO in code and listed in the Phase 2 section of `GAP_REPORT.md`.
+
+## D-021: Username stays globally unique; FullName is the display name
+- **Date / phase:** 8 Dec 2026, v2 rework.
+- **Context:**
+  - v2 sign-up asks for a business name, not a person's name.
+  - Staff can sign in with a username (D-014), and a username sign-in has no company to scope it.
+- **Decision:**
+  - `User.BusinessName` holds what was typed at sign-up. `User.FullName` stays the display name, set to the business name for owners who sign up and to the person's name for staff.
+  - The launcher greets with `businessName ?? fullName`.
+  - Usernames stay unique across the whole platform, because they are login names.
+- **Consequences:** two companies cannot both have a staff user "rahul.cashier". The UI shows the server's "username taken" on the field.
+
+## D-022: Inventory & Accounts is always on
+- **Date / phase:** 8 Dec 2026, v2 rework.
+- **Context:** spec v2 makes Inventory & Accounts the base that every business app posts to.
+- **Decision:**
+  - `ModuleDefinition.IsAlwaysOn`. Every new company gets it Active when it is created, and the migration activates it for existing companies.
+  - It cannot be disabled (`module.always_on`) and skips the plan gate.
+  - Laundry, Retail POS, Restaurant, Gym and Van Sales require it.
+  - The Supermarket module was renamed Retail POS (`retail-pos`, coming soon).
+  - `BusinessType` was removed; a company has an optional `Industry` from a fixed list.
+- **Consequences:**
+  - The launcher shows "Active · Included".
+  - Settings → Applications shows "Included with every company" in place of a Disable button.
+
+## D-023: Phone rules are mirrored on the client
+- **Date / phase:** 8 Dec 2026, v2 rework.
+- **Decision:**
+  - `frontend/src/shared/phone.ts` holds the supported dial codes, digit counts and flags, copying backend `Countries` and `PhoneNumbers`.
+  - The sign-up form validates and guesses the default country from the browser's time zone, then its locale region, falling back to +91.
+  - The server re-validates every number.
+  - `GET /api/companies/countries` also returns `dialCode`, `phoneDigits` and `taxNumberLabel`, so the two copies can be compared.
+- **Consequences:**
+  - Adding a country means changing both copies.
+  - The client copy is static so that sign-up needs no request before it can validate.
+
+## D-024: The launcher shows every app in one grid, also before the first company
+- **Date / phase:** 8 Dec 2026, v2 rework. Supersedes D-019, following the v2 Figma launcher.
+- **Decision:**
+  - One grid in catalogue order, headed "N active · M available applications". The card states are:
+    - Active · Included (Inventory & Accounts);
+    - Active, with Open;
+    - Not enabled, with "Set up", which asks for confirmation and is shown only to users with `modules.manage`;
+    - Not in your plan;
+    - Coming soon.
+  - With no company, the company card shows "Create your first company" and the app cards are disabled ("Create a company first").
+  - The cards come from `GET /api/modules/catalogue`, which needs a signed-in user but no company.
+  - Companies are created in a modal on the launcher. The `/onboarding` wizard was removed.
+  - `POST /api/companies` returns `{ company, session }`. The new company's session becomes current, so it is selected right away.
+
+## D-025: Sign-up UI follows Figma "Complete Your Account"
+- **Date / phase:** 8 Dec 2026, v2 rework.
+- **Decision:**
+  - Password rules are in `shared/password.ts`, the same as backend `PasswordPolicy`, and staff passwords use them too. A strength meter and checklist show progress.
+  - "Apply" on the referral code only checks the format (4–20 letters and digits) and confirms it. No referral programme exists yet.
+  - After submit, a "Setting up your account" dialog shows for at least one second, then "Account Created" with "Continue to Dashboard". On an error the dialog closes and the typed values stay.
+  - The "Verified" email badge is behind `featureFlags.emailVerification`, which is off until email verification exists.
+
+## D-026: Qatar and Kuwait have no VAT yet
+- **Date / phase:** 8 Dec 2026, v2 rework.
+- **Context:** Qatar and Kuwait have not introduced VAT, but spec v2 lists them as GCC countries.
+- **Decision:**
+  - Their tax mode is `None`. The tax-number field is still offered, labelled "TRN", for when VAT arrives.
+  - The other GCC countries use `GCCVAT`, and India uses `IndiaGST` (GSTIN).
+- **Consequences:** when either country introduces VAT, change its row in `Countries.cs`. Existing companies then need their tax mode updated.

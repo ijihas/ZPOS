@@ -20,6 +20,7 @@ import {
   type Staff,
 } from '@/core/settings/api'
 import { applyServerErrors, errorMessage, fieldError } from '@/shared/forms'
+import { PASSWORD_RULES } from '@/shared/password'
 import { Button, Checkbox, ConfirmDialog, EmptyState, FormError, IconButton, Modal, PageHeader, SelectField, Skeleton, Spinner, StatusBadge, TextField, useToast } from '@/shared/ui'
 
 const PIN_PATTERN = /^\d{4}$/
@@ -237,7 +238,10 @@ const createSchema = z
   })
   .refine((v) => v.loginType !== 'email' || z.email().safeParse(v.email).success, { message: 'validation.email', path: ['email'] })
   .refine((v) => v.loginType !== 'username' || /^[a-z0-9][a-z0-9._-]{2,31}$/.test(v.username), { message: 'validation.username', path: ['username'] })
-  .refine((v) => !v.password || v.password.length >= 8, { message: 'validation.passwordTooShort', path: ['password'] })
+  .superRefine((v, ctx) => {
+    const failed = v.password ? PASSWORD_RULES.find((r) => !r.test(v.password)) : undefined
+    if (failed) ctx.addIssue({ code: 'custom', message: failed.message, path: ['password'] })
+  })
   .refine((v) => !v.pin || PIN_PATTERN.test(v.pin), { message: 'validation.pin', path: ['pin'] })
   .refine((v) => v.loginType !== 'username' || !!v.password || !!v.pin, { message: 'validation.passwordOrPin', path: ['pin'] })
   .refine(requireBranch, branchRule)

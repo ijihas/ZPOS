@@ -16,10 +16,10 @@
     "clearSearch": "Clear search"
   },
   "welcome": {
-    "title": "Welcome back, {{name}}",
+    "title": "Welcome, {{name}}",
     "subtitle": "Select your company and choose an application to continue.",
     "today": "Today",
-    "titleAnonymous": "Welcome back"
+    "titleAnonymous": "Welcome"
   },
   "company": {
     "title": "Choose a Company",
@@ -29,48 +29,37 @@
     "open": "Open Company",
     "create": "Create New Company",
     "code": "Company code: {{code}}",
-    "businessType": "Business type",
     "plan": "Plan",
     "activeApps": "Active applications",
-    "activeUsers": "active users",
-    "emptyTitle": "You don't belong to any company yet",
-    "emptyBody": "Create your first company to start using BusinessHub applications.",
+    "activeUsers_one": "active user",
+    "activeUsers_other": "active users",
+    "emptyTitle": "Create your first company",
+    "emptyBody": "A company holds your branches, staff, stock and books. Inventory & Accounts is included with every company.",
     "noPlan": "No plan",
     "trialDaysLeft_one": "{{plan}} · {{count}} day left",
     "trialDaysLeft_other": "{{plan}} · {{count}} days left",
     "yourRole": "Your role",
-    "suspendedNotice": "This company is suspended. Contact support to reactivate it."
-  },
-  "businessTypes": {
-    "Laundry": "Laundry",
-    "Supermarket": "Supermarket",
-    "Restaurant": "Restaurant",
-    "Gym": "Gym",
-    "VanSales": "Van sales"
+    "suspendedNotice": "This company is suspended. Contact support to reactivate it.",
+    "industry": "Industry",
+    "notSet": "Not set"
   },
   "status": {
     "Active": "Active",
     "Suspended": "Suspended",
     "NotEnabled": "Not enabled",
     "Disabled": "Disabled",
-    "ComingSoon": "Coming soon"
+    "ComingSoon": "Coming soon",
+    "ActiveIncluded": "Active · Included"
   },
   "apps": {
     "title": "Applications",
     "forCompany": "For {{name}}",
-    "summary_one": "{{count}} active application",
-    "summary_other": "{{count}} active applications",
-    "noneEnabled": "No applications are enabled for this company.",
     "searchPlaceholder": "Search applications...",
     "searchResults_one": "{{count}} application matches “{{query}}”",
     "searchResults_other": "{{count}} applications match “{{query}}”",
     "noMatches": "No applications match “{{query}}”",
     "clearSearch": "Clear search",
     "open": "Open application",
-    "supermarket": {
-      "name": "Supermarket POS",
-      "description": "Checkout, products and retail operations"
-    },
     "restaurant": {
       "name": "Restaurant POS",
       "description": "Tables, orders and kitchen operations"
@@ -95,10 +84,26 @@
       "name": "CRM",
       "description": "Leads, contacts and sales pipelines"
     },
-    "otherTitle": "More applications",
-    "enable": "Enable",
-    "enabled": "{{name}} is now enabled.",
-    "notInPlan": "Not in your plan"
+    "notInPlan": "Not in your plan",
+    "inventory-accounts": {
+      "name": "Inventory & Accounts",
+      "description": "Items, stock, purchases and your books"
+    },
+    "retail-pos": {
+      "name": "Retail POS",
+      "description": "Checkout, barcodes and retail operations"
+    },
+    "subtitle": "Your workspace",
+    "subtitleNoCompany": "Create a company to start using applications",
+    "summary_one": "{{active}} active · {{count}} available application",
+    "summary_other": "{{active}} active · {{count}} available applications",
+    "setUp": "Set up",
+    "createCompanyFirst": "Create a company first",
+    "askOwner": "An owner or manager can set it up",
+    "setupTitle": "Set up {{name}}?",
+    "setupBody": "{{name}} will be enabled for {{company}}. Staff with access will see it in their launcher.",
+    "setupConfirm": "Set up application",
+    "setupDone": "{{name}} is set up and ready to use."
   },
   "appPage": {
     "back": "Back to Application Launcher",

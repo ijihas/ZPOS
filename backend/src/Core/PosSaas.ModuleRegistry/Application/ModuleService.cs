@@ -40,6 +40,13 @@ public sealed class ModuleService(AppDbContext db, ITenantContext context, IComp
         }).ToList();
     }
 
+    /// <summary>The catalogue without a company (the launcher before the first company exists): every app not enabled.</summary>
+    public async Task<List<ModuleResponse>> CatalogueAsync(CancellationToken ct) =>
+        (await db.Set<ModuleDefinition>().OrderBy(d => d.SortOrder).ToListAsync(ct))
+            .Select(d => new ModuleResponse(d.Key, d.Name, d.NameKey, d.DescriptionKey, d.Icon, d.Color, d.RequiresKeys,
+                d.IsComingSoon, d.IsAlwaysOn, d.IsAlwaysOn, ModuleStatus.NotEnabled, null))
+            .ToList();
+
     public async Task<Result> EnableAsync(string key, CancellationToken ct)
     {
         var catalogue = await db.Set<ModuleDefinition>().ToListAsync(ct);

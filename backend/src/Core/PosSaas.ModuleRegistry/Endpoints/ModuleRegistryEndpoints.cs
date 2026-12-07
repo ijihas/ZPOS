@@ -13,6 +13,11 @@ internal static class ModuleRegistryEndpoints
 {
     public static IEndpointRouteBuilder MapModuleRegistryEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        // Signed in, no company needed: the launcher shows the apps before the first company exists.
+        endpoints.MapGet("/api/modules/catalogue", async (ModuleService modules, CancellationToken ct) => TypedResults.Ok(await modules.CatalogueAsync(ct)))
+            .WithTags("Modules")
+            .RequireAuthorization();
+
         var group = endpoints.MapGroup("/api/modules")
             .WithTags("Modules")
             .RequireAuthorization(AuthPolicies.CompanySelected);

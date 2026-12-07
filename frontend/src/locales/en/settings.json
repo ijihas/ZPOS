@@ -16,16 +16,25 @@
     "readOnlyNote": "Editing company details arrives with company settings.",
     "name": "Name",
     "code": "Company code",
-    "businessType": "Business type",
+    "industry": "Industry",
     "country": "Country",
     "currency": "Currency",
     "timezone": "Timezone",
     "taxMode": "Tax",
+    "taxNumber": "Tax registration number",
+    "address": "Address",
     "language": "Default language",
     "headOffice": "Head office"
   },
-  "taxModes": { "None": "No tax", "IndiaGST": "India GST", "GCCVAT": "GCC VAT" },
-  "branchStatus": { "Active": "Active", "Inactive": "Inactive" },
+  "taxModes": {
+    "None": "No tax",
+    "IndiaGST": "India GST",
+    "GCCVAT": "GCC VAT"
+  },
+  "branchStatus": {
+    "Active": "Active",
+    "Inactive": "Inactive"
+  },
   "branches": {
     "title": "Branches",
     "description": "Your shops and their contact details.",
@@ -95,7 +104,7 @@
     "usernameHint": "e.g. arjun.cashier",
     "phone": "Phone",
     "password": "Password",
-    "passwordHint": "At least 8 characters. Leave empty for PIN-only staff.",
+    "passwordHint": "8+ characters with upper and lower case, a number and a symbol. Leave empty for PIN-only staff.",
     "passwordHintEmail": "Leave empty if this email already has an account.",
     "pinLabel": "POS PIN",
     "pinHint": "4 digits, for the quick user switch at the till.",
@@ -138,7 +147,9 @@
     "orders": "Orders",
     "reports": "Reports",
     "sync": "Offline sync",
-    "laundry": "Laundry"
+    "laundry": "Laundry",
+    "inventory": "Inventory",
+    "accounts": "Accounts"
   },
   "permissions": {
     "branches.manage": "Manage branches",
@@ -166,7 +177,16 @@
     "laundry.payment.collect": "Collect payments",
     "laundry.pricelist.manage": "Manage the price list",
     "laundry.delivery.manage": "Manage pickups and deliveries",
-    "laundry.reports.view": "View laundry reports"
+    "laundry.reports.view": "View laundry reports",
+    "inventory.items.view": "View items and stock",
+    "inventory.items.manage": "Manage items",
+    "inventory.purchases.manage": "Manage purchases",
+    "inventory.stock.adjust": "Adjust stock",
+    "inventory.stock.transfer": "Transfer stock between branches",
+    "accounts.view": "View accounts and reports",
+    "accounts.post": "Post vouchers",
+    "accounts.journal.manual": "Post manual journal entries",
+    "accounts.period.lock": "Lock accounting periods"
   },
   "modules": {
     "title": "Applications",
@@ -177,9 +197,15 @@
     "enabled": "{{name}} enabled.",
     "disabled": "{{name}} disabled.",
     "disableTitle": "Disable {{name}}?",
-    "disableBody": "Its screens are hidden for everyone in this company. Data is kept and comes back when you enable it again."
+    "disableBody": "Its screens are hidden for everyone in this company. Data is kept and comes back when you enable it again.",
+    "alwaysOn": "Included with every company"
   },
-  "subscriptionStatus": { "Trial": "Trial", "Active": "Active", "PastDue": "Payment due", "Cancelled": "Cancelled" },
+  "subscriptionStatus": {
+    "Trial": "Trial",
+    "Active": "Active",
+    "PastDue": "Payment due",
+    "Cancelled": "Cancelled"
+  },
   "subscription": {
     "title": "Subscription",
     "description": "Your plan and how much of it you use.",

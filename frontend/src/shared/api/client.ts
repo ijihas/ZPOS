@@ -1,7 +1,7 @@
-// Fetch wrapper for /api: bearer token, Accept-Language, refresh-token rotation on expiry or 401, and
+// Fetch wrapper for /api: bearer token, Accept-Language, refresh (via the httpOnly cookie) on expiry or 401, and
 // problem-details errors (code, localized title, field errors) as ApiError.
 import i18n from 'i18next'
-import { getSession, setSession, type Session } from './session'
+import { getSession, reloadSession, setSession, type Session } from './session'
 
 /** RFC 9457 problem body as the API sends it (see backend ProblemDetailsDefaults). */
 export type Problem = {
@@ -43,16 +43,28 @@ export const getAuthToken = (): string | null => getSession()?.accessToken ?? nu
 const REFRESH_MARGIN_MS = 30_000
 let refreshing: Promise<Session | null> | null = null
 
-/** Rotates the refresh token once, even when several requests need it at the same time. */
-export function refreshSession(): Promise<Session | null> {
-  refreshing ??= (async () => {
-    const session = getSession()
-    if (!session) return null
+const expiresSoon = (session: Session) => Date.parse(session.accessTokenExpiresAt) - Date.now() < REFRESH_MARGIN_MS
+
+/** Runs fn while holding a lock shared by every tab, so two tabs never rotate the same refresh cookie at once. */
+function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  return navigator.locks ? navigator.locks.request('possaas.refresh', fn) : fn()
+}
+
+/**
+ * Gets a new access token from the refresh cookie, once, even when several requests (or tabs) need it at the same time.
+ * A tab that waited for the lock first checks whether another tab already refreshed: reusing a rotated cookie would be
+ * treated as theft and end the session (D-010).
+ */
+export function refreshSession(staleAccessToken?: string): Promise<Session | null> {
+  refreshing ??= withRefreshLock(async () => {
+    const latest = reloadSession()
+    if (!latest) return null
+    if (latest.accessToken !== staleAccessToken && !expiresSoon(latest)) return latest
     try {
       const response = await fetch('/api/auth/refresh', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept-Language': i18n.language },
-        body: JSON.stringify({ refreshToken: session.refreshToken }),
+        credentials: 'same-origin',
+        headers: { 'Accept-Language': i18n.language },
       })
       if (!response.ok) {
         // Expired, revoked or reused elsewhere: the session is over.
@@ -65,14 +77,13 @@ export function refreshSession(): Promise<Session | null> {
     } catch {
       // Network error: keep the session, the request will fail on its own.
       return getSession()
-    } finally {
-      refreshing = null
     }
-  })()
+  }).finally(() => {
+    refreshing = null
+  })
   return refreshing
 }
 
-const expiresSoon = (session: Session) => Date.parse(session.accessTokenExpiresAt) - Date.now() < REFRESH_MARGIN_MS
 
 type RequestOptions = RequestInit & { anonymous?: boolean }
 
@@ -86,11 +97,11 @@ async function send(path: string, init: RequestOptions, session: Session | null)
 
 export async function apiFetch<T>(path: string, init: RequestOptions = {}): Promise<T> {
   let session = getSession()
-  if (session && !init.anonymous && expiresSoon(session)) session = await refreshSession()
+  if (session && !init.anonymous && expiresSoon(session)) session = await refreshSession(session.accessToken)
 
   let response = await send(path, init, session)
   if (response.status === 401 && session && !init.anonymous) {
-    session = await refreshSession()
+    session = await refreshSession(session.accessToken)
     if (session) response = await send(path, init, session)
   }
 

@@ -1,6 +1,7 @@
-// "Choose a Company" card: picker + actions, then the selected company's summary row (type, plan/trial, role, apps).
+// "Choose a Company" card: picker + actions, then the selected company's summary row (industry, plan/trial, role, apps),
+// or, before the first company exists, "Create your first company".
 import { motion } from 'framer-motion'
-import { Plus, Users } from 'lucide-react'
+import { Building2, Plus, Users } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Skeleton, StatusBadge } from '@/shared/ui'
@@ -23,15 +24,16 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
   const { t } = useTranslation()
   const titleId = useId()
   const fadeUp = useFadeUp()
+  const isEmpty = !loading && companies.length === 0
 
   return (
-    <motion.section {...fadeUp(1)} aria-labelledby={titleId} className="rounded-xl border border-line bg-white">
+    <motion.section {...fadeUp(1)} aria-labelledby={titleId} className="rounded-[14px] border border-line bg-white">
       <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
         <h2 id={titleId} className="text-[15px] font-semibold text-ink">
           {t('company.title')}
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <CompanySelect companies={companies} selectedId={selected?.id} onSelect={onSelect} disabled={loading} />
+          <CompanySelect companies={companies} selectedId={selected?.id} onSelect={onSelect} disabled={loading || isEmpty} />
           <div className="flex flex-wrap gap-3">
             <Button variant="outline" className="flex-1 sm:flex-none" disabled={!selected || switching || selected.status !== 'Active'} onClick={() => selected && onOpen(selected)}>
               {t('company.open')}
@@ -44,7 +46,9 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
         </div>
       </div>
 
-      <div className="px-4 py-5 sm:px-6">{loading || switching || !selected ? <CompanyRowSkeleton /> : <CompanyRow company={selected} />}</div>
+      <div className="px-4 py-5 sm:px-6">
+        {isEmpty ? <NoCompany onCreate={onCreate} /> : loading || switching || !selected ? <CompanyRowSkeleton /> : <CompanyRow company={selected} />}
+      </div>
     </motion.section>
   )
 }
@@ -60,7 +64,7 @@ function CompanyRow({ company }: { company: Company }) {
       : subscription.planName
 
   const facts = [
-    { label: t('company.businessType'), value: t(`businessTypes.${company.businessType}`) },
+    { label: t('company.industry'), value: company.industry ? t(`industries.${company.industry}`, { ns: 'companies' }) : t('company.notSet') },
     { label: t('company.plan'), value: plan },
     { label: t('company.yourRole'), value: t(`roles.${company.role}`, { defaultValue: company.role }) },
     { label: t('company.activeApps'), value: String(company.activeAppCount) },
@@ -89,11 +93,28 @@ function CompanyRow({ company }: { company: Company }) {
         <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] text-ink">
           <Users size={14} strokeWidth={1.75} aria-hidden="true" className="text-muted" />
           <span>
-            <strong className="font-semibold">{company.activeUserCount}</strong> {t('company.activeUsers')}
+            <strong className="font-semibold">{company.activeUserCount}</strong> {t('company.activeUsers', { count: company.activeUserCount })}
           </span>
         </span>
         <StatusBadge tone={company.status === 'Active' ? 'success' : 'warning'} label={t(`status.${company.status}`)} />
       </div>
+    </div>
+  )
+}
+
+function NoCompany({ onCreate }: { onCreate: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-col items-center py-4 text-center">
+      <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-[10px] bg-brand-50 text-brand-600">
+        <Building2 size={20} strokeWidth={1.75} />
+      </span>
+      <h3 className="mt-3 text-[15px] font-semibold text-ink">{t('company.emptyTitle')}</h3>
+      <p className="mt-1 max-w-md text-xs text-slate-500">{t('company.emptyBody')}</p>
+      <Button className="mt-4" onClick={onCreate}>
+        <Plus size={16} strokeWidth={2} aria-hidden="true" />
+        {t('company.create')}
+      </Button>
     </div>
   )
 }
