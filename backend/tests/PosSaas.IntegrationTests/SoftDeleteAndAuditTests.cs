@@ -55,7 +55,7 @@ public class SoftDeleteAndAuditTests(PostgresFixture fixture) : IClassFixture<Po
     [Fact]
     public async Task A_soft_deleted_head_office_does_not_block_a_new_one_but_two_live_ones_are_refused()
     {
-        var company = new Company { Name = "HQ Test", Code = $"H-{Guid.NewGuid():N}"[..12], BusinessType = BusinessType.Laundry };
+        var company = new Company { Name = "HQ Test", Code = $"H-{Guid.NewGuid():N}"[..12] };
         await using var scope = fixture.ScopeFor(company.Id);
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var first = new Branch { Name = "Old HQ", IsHeadOffice = true };

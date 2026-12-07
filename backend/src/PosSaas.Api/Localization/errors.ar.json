@@ -17,6 +17,13 @@
   "validation.email_or_username": "أدخل بريدًا إلكترونيًا أو اسم مستخدم.",
   "validation.username": "استخدم من 3 إلى 32 حرفًا لاتينيًا صغيرًا أو أرقامًا أو نقاطًا أو شرطات.",
   "validation.password_too_short": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+  "validation.password_uppercase": "يجب أن تحتوي كلمة المرور على حرف كبير واحد على الأقل.",
+  "validation.password_lowercase": "يجب أن تحتوي كلمة المرور على حرف صغير واحد على الأقل.",
+  "validation.password_digit": "يجب أن تحتوي كلمة المرور على رقم واحد على الأقل.",
+  "validation.password_special": "يجب أن تحتوي كلمة المرور على رمز خاص واحد على الأقل.",
+  "validation.password_mismatch": "كلمتا المرور غير متطابقتين.",
+  "validation.phone": "أدخل رقم هاتف صحيحًا للدولة المحددة.",
+  "validation.referral_code": "يتكون رمز الإحالة من 4 إلى 20 حرفًا أو رقمًا.",
   "validation.pin_format": "يجب أن يتكون الرمز السري من 4 أرقام بالضبط.",
   "validation.unsupported_country": "اختر إحدى الدول المدعومة.",
   "validation.unknown_branch": "فرع واحد أو أكثر غير موجود.",
@@ -35,7 +42,6 @@
   "auth.pin_invalid": "رمز سري خاطئ. المحاولات المتبقية: {attemptsLeft}.",
 
   "company.access_denied": "لست عضوًا نشطًا في هذه الشركة، أو أن الشركة موقوفة.",
-  "company.business_type_coming_soon": "نوع النشاط هذا قادم قريبًا. المغاسل فقط متاحة حاليًا.",
   "company.not_found": "الشركة غير موجودة.",
 
   "branch.not_found": "الفرع غير موجود.",
@@ -65,5 +71,6 @@
   "module.coming_soon": "هذا التطبيق قادم قريبًا.",
   "module.not_in_plan": "هذا التطبيق غير مشمول في باقتك.",
   "module.requires": "فعّل التطبيق المطلوب أولاً.",
-  "module.required_by": "يعتمد تطبيق نشط آخر على هذا التطبيق."
+  "module.required_by": "يعتمد تطبيق نشط آخر على هذا التطبيق.",
+  "module.always_on": "هذا التطبيق مفعّل دائمًا ولا يمكن إيقافه."
 }

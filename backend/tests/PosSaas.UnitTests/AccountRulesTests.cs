@@ -1,4 +1,5 @@
-// Phase 1 domain rules: company/branch codes, country defaults, business types, PIN lockout, staff rules, permissions.
+// Phase 1 domain rules: company/branch codes, country defaults and phone numbers, password rules, PIN lockout, staff
+// rules, permissions.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Api;
@@ -37,37 +38,120 @@ public class CompanyCodesTests
     }
 }
 
-public class CountriesAndBusinessTypesTests
+public class CountriesAndPhoneTests
 {
     [Theory]
-    [InlineData("IN", "INR", "Asia/Kolkata", TaxMode.IndiaGST)]
-    [InlineData("ae", "AED", "Asia/Dubai", TaxMode.GCCVAT)]
-    [InlineData("SA", "SAR", "Asia/Riyadh", TaxMode.GCCVAT)]
-    [InlineData("QA", "QAR", "Asia/Qatar", TaxMode.None)]
-    [InlineData("OM", "OMR", "Asia/Muscat", TaxMode.GCCVAT)]
-    [InlineData("KW", "KWD", "Asia/Kuwait", TaxMode.None)]
-    [InlineData("BH", "BHD", "Asia/Bahrain", TaxMode.GCCVAT)]
-    public void Country_supplies_currency_timezone_and_tax_defaults(string code, string currency, string timezone, TaxMode taxMode)
+    [InlineData("IN", "INR", "Asia/Kolkata", TaxMode.IndiaGST, "GSTIN")]
+    [InlineData("ae", "AED", "Asia/Dubai", TaxMode.GCCVAT, "TRN")]
+    [InlineData("SA", "SAR", "Asia/Riyadh", TaxMode.GCCVAT, "TRN")]
+    [InlineData("QA", "QAR", "Asia/Qatar", TaxMode.None, "TRN")]
+    [InlineData("OM", "OMR", "Asia/Muscat", TaxMode.GCCVAT, "TRN")]
+    [InlineData("KW", "KWD", "Asia/Kuwait", TaxMode.None, "TRN")]
+    [InlineData("BH", "BHD", "Asia/Bahrain", TaxMode.GCCVAT, "TRN")]
+    public void Country_supplies_currency_timezone_tax_defaults_and_tax_number_label(
+        string code, string currency, string timezone, TaxMode taxMode, string taxLabel)
     {
         var country = Countries.Find(code);
 
         Assert.NotNull(country);
-        Assert.Equal((currency, timezone, taxMode), (country.Currency, country.Timezone, country.TaxMode));
+        Assert.Equal((currency, timezone, taxMode, taxLabel), (country.Currency, country.Timezone, country.TaxMode, country.TaxNumberLabel));
     }
 
     [Fact]
     public void Unsupported_country_is_not_found()
     {
         Assert.Null(Countries.Find("US"));
+        Assert.Null(Countries.FindByDialCode("+1"));
+    }
+
+    [Theory]
+    [InlineData("+91", "IN")]
+    [InlineData("971", "AE")]
+    [InlineData("+973", "BH")]
+    public void Country_is_found_by_dial_code(string dialCode, string expected)
+    {
+        Assert.Equal(expected, Countries.FindByDialCode(dialCode)?.Code);
+    }
+
+    [Theory]
+    [InlineData("IN", "98450 12345", "9845012345")]
+    [InlineData("IN", "098450-12345", "9845012345")]
+    [InlineData("AE", "050 123 4567", "501234567")]
+    [InlineData("AE", "4 123 4567", "41234567")]
+    [InlineData("BH", "3600 1234", "36001234")]
+    [InlineData("SA", "(55) 123-4567", "551234567")]
+    public void Valid_phone_numbers_are_normalized_to_national_digits(string country, string raw, string expected)
+    {
+        Assert.Equal(expected, PhoneNumbers.Normalize(Countries.Find(country)!, raw));
+    }
+
+    [Theory]
+    [InlineData("IN", "12345 67890")] // Indian mobiles start with 6–9
+    [InlineData("IN", "98450 1234")] // too short
+    [InlineData("AE", "50 123 45678")] // too long
+    [InlineData("BH", "3600-12a4")] // letters
+    [InlineData("QA", "+974 5555 1234")] // dial code belongs in its own field
+    [InlineData("KW", "   ")]
+    public void Invalid_phone_numbers_are_rejected(string country, string raw)
+    {
+        Assert.Null(PhoneNumbers.Normalize(Countries.Find(country)!, raw));
     }
 
     [Fact]
-    public void Only_laundry_is_available_at_onboarding()
+    public void Industries_are_a_fixed_list()
     {
-        Assert.Equal([BusinessType.Laundry], Enum.GetValues<BusinessType>().Where(BusinessTypes.IsAvailable));
-        Assert.Equal("laundry", BusinessTypes.ModuleKeyFor(BusinessType.Laundry));
+        Assert.True(Industries.IsKnown("laundry"));
+        Assert.False(Industries.IsKnown("Laundry"));
+        Assert.False(Industries.IsKnown(null));
     }
 }
+
+public class PasswordPolicyTests
+{
+    [Fact]
+    public void Strong_password_passes_every_rule()
+    {
+        Assert.Empty(PasswordPolicy.Check("Passw0rd!"));
+    }
+
+    [Theory]
+    [InlineData("Pa0!", "validation.password_too_short")]
+    [InlineData("password0!", "validation.password_uppercase")]
+    [InlineData("PASSWORD0!", "validation.password_lowercase")]
+    [InlineData("Password!!", "validation.password_digit")]
+    [InlineData("Password00", "validation.password_special")]
+    public void Each_rule_reports_its_own_code(string password, string code)
+    {
+        Assert.Equal([code], PasswordPolicy.Check(password));
+    }
+
+    [Fact]
+    public void Empty_password_breaks_every_rule_in_checklist_order()
+    {
+        Assert.Equal(
+            ["validation.password_too_short", "validation.password_uppercase", "validation.password_lowercase", "validation.password_digit",
+                "validation.password_special"],
+            PasswordPolicy.Check(null));
+    }
+
+    [Theory]
+    [InlineData("fresh2026", "FRESH2026")]
+    [InlineData(" ab12 ", "AB12")]
+    public void Referral_codes_are_upper_cased(string raw, string expected)
+    {
+        Assert.Equal(expected, ReferralCodes.Normalize(raw));
+    }
+
+    [Theory]
+    [InlineData("AB1")]
+    [InlineData("ABCDEFGHIJKLMNOPQRSTU")]
+    [InlineData("AB-12")]
+    public void Malformed_referral_codes_are_rejected(string raw)
+    {
+        Assert.Null(ReferralCodes.Normalize(raw));
+    }
+}
+
 
 public class PinPolicyTests
 {

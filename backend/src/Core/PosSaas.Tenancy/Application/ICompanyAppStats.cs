@@ -1,4 +1,4 @@
-// Ports implemented by ModuleRegistry: active applications per company, and staging an app for a new company.
+// Ports implemented by ModuleRegistry: active applications per company, and staging the default apps for a new company.
 namespace PosSaas.Tenancy.Application;
 
 public interface ICompanyAppStats
@@ -9,6 +9,6 @@ public interface ICompanyAppStats
 
 public interface ICompanyModuleActivator
 {
-    /// <summary>Stages the application as Active for a company being created; the caller saves the unit of work.</summary>
-    void StageActivation(Guid companyId, string moduleKey);
+    /// <summary>Stages the always-on applications (Inventory & Accounts) as Active for a company being created; the caller saves.</summary>
+    void StageDefaultApps(Guid companyId);
 }

@@ -1,5 +1,5 @@
-// Thin HTTP helpers for the API tests: bearer-token requests, problem-code assertions and the common
-// "sign up → create company → select company" setup.
+// Thin HTTP helpers for the API tests: bearer-token requests, the refresh cookie, problem-code assertions and the common
+// "sign up → create company" setup.
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 
 namespace PosSaas.IntegrationTests.Api;
 
-/// <summary>An owner with a freshly onboarded laundry company and a company-scoped token.</summary>
+/// <summary>An owner with a freshly created company (selected, head office) and its refresh token from the cookie.</summary>
 public sealed record OwnerSession(string Email, Guid UserId, Guid CompanyId, Guid HeadOfficeId, string Token, string RefreshToken);
 
 public sealed class ApiClient(HttpClient http)
@@ -17,7 +17,12 @@ public sealed class ApiClient(HttpClient http)
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
+    public const string RefreshCookieName = "possaas_rt";
+
     public HttpClient Http => http;
+
+    /// <summary>The refresh token from the last response that set the cookie ("" when it was cleared).</summary>
+    public string? LastRefreshToken { get; private set; }
 
     public static string UniqueEmail(string prefix = "user") => $"{prefix}.{Guid.NewGuid():N}@tests.local";
 
@@ -29,13 +34,30 @@ public sealed class ApiClient(HttpClient http)
 
     public Task<HttpResponseMessage> PutAsync(string url, object? body, string? token = null) => SendAsync(HttpMethod.Put, url, body, token);
 
-    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body, string? token)
+    public async Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, object? body, string? token, string? refreshToken = null)
     {
         using var request = new HttpRequestMessage(method, url);
         if (body is not null) request.Content = JsonContent.Create(body, options: Json);
         if (token is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return await http.SendAsync(request);
+        if (refreshToken is not null) request.Headers.Add("Cookie", $"{RefreshCookieName}={refreshToken}");
+        var response = await http.SendAsync(request);
+        if (RefreshCookieOf(response) is { } cookie) LastRefreshToken = cookie.Value;
+        return response;
     }
+
+    /// <summary>The refresh cookie a response set, with its attributes, or null when it set none.</summary>
+    public static (string Value, string Header)? RefreshCookieOf(HttpResponseMessage response)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var headers)) return null;
+        var header = headers.FirstOrDefault(h => h.StartsWith(RefreshCookieName + "=", StringComparison.Ordinal));
+        if (header is null) return null;
+        var value = header[(RefreshCookieName.Length + 1)..].Split(';')[0];
+        return (value, header);
+    }
+
+    public Task<HttpResponseMessage> RefreshAsync(string refreshToken) => SendAsync(HttpMethod.Post, "/api/auth/refresh", null, null, refreshToken);
+
+    public Task<HttpResponseMessage> LogoutAsync(string refreshToken) => SendAsync(HttpMethod.Post, "/api/auth/logout", null, null, refreshToken);
 
     public async Task<JsonElement> GetJsonAsync(string url, string? token = null) => await ReadAsync(await GetAsync(url, token));
 
@@ -61,8 +83,18 @@ public sealed class ApiClient(HttpClient http)
         return problem;
     }
 
-    public async Task<JsonElement> SignupAsync(string email, string? fullName = null) =>
-        await PostJsonAsync("/api/auth/signup", new { fullName = fullName ?? "Test Owner", email, phone = "+91 90000 00000", password = Password });
+    public static Dictionary<string, object?> SignupBody(string email, string? businessName = null) => new()
+    {
+        ["businessName"] = businessName ?? "Test Owner",
+        ["email"] = email,
+        ["phoneCountryCode"] = "+91",
+        ["phone"] = "98450 12345",
+        ["password"] = Password,
+        ["confirmPassword"] = Password,
+    };
+
+    public async Task<JsonElement> SignupAsync(string email, string? businessName = null) =>
+        await PostJsonAsync("/api/auth/signup", SignupBody(email, businessName));
 
     public async Task<JsonElement> LoginAsync(string login, string password = Password) =>
         await PostJsonAsync("/api/auth/login", new { login, password });
@@ -70,25 +102,25 @@ public sealed class ApiClient(HttpClient http)
     public async Task<JsonElement> SelectCompanyAsync(string userToken, Guid companyId, Guid? branchId = null) =>
         await PostJsonAsync("/api/auth/select-company", new { companyId, branchId }, userToken);
 
-    /// <summary>Sign up, onboard a laundry company in India and select it (head office).</summary>
-    public async Task<OwnerSession> OnboardOwnerAsync(string? companyName = null)
+    /// <summary>Sign up and create a company in India; the create call returns a session with it selected (head office).</summary>
+    public async Task<OwnerSession> OnboardOwnerAsync(string? companyName = null, bool withLaundry = true)
     {
         var email = UniqueEmail("owner");
         var signup = await SignupAsync(email);
         var userToken = signup.GetProperty("accessToken").GetString()!;
 
-        var company = await PostJsonAsync("/api/companies",
-            new { name = companyName ?? UniqueName("Test Laundry"), businessType = "Laundry", country = "IN" }, userToken);
-        var companyId = company.GetProperty("id").GetGuid();
-
-        var tokens = await SelectCompanyAsync(userToken, companyId);
-        return new OwnerSession(
+        var created = await PostJsonAsync("/api/companies", new { name = companyName ?? UniqueName("Test Company"), country = "IN" }, userToken);
+        var session = created.GetProperty("session");
+        var owner = new OwnerSession(
             email,
             signup.GetProperty("userId").GetGuid(),
-            companyId,
-            tokens.GetProperty("branchId").GetGuid(),
-            tokens.GetProperty("accessToken").GetString()!,
-            tokens.GetProperty("refreshToken").GetString()!);
+            created.GetProperty("company").GetProperty("id").GetGuid(),
+            session.GetProperty("branchId").GetGuid(),
+            session.GetProperty("accessToken").GetString()!,
+            LastRefreshToken!);
+
+        if (withLaundry) await ReadAsync(await PostAsync("/api/modules/laundry/enable", null, owner.Token));
+        return owner;
     }
 
     public async Task<Guid> RoleIdAsync(string token, string systemRole)

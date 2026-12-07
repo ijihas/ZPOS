@@ -20,5 +20,8 @@ public sealed class RefreshToken : Entity
     public string? RevokedReason { get; set; }
     public Guid? ReplacedByTokenId { get; set; }
 
+    /// <summary>False when the user signed in without "Remember me": the cookie then ends with the browser session.</summary>
+    public bool Persistent { get; set; } = true;
+
     public bool IsActive(DateTime now) => RevokedAt is null && ExpiresAt > now;
 }

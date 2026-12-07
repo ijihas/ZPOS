@@ -23,7 +23,8 @@ public sealed class ApiFixture : IAsyncLifetime
         Factory = CreateFactory();
     }
 
-    public HttpClient CreateClient() => Factory.CreateClient();
+    /// <summary>Cookies are not handled automatically: tests send the refresh cookie explicitly (see ApiClient).</summary>
+    public HttpClient CreateClient() => Factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
 
     /// <summary>Another host on the same database; <paramref name="overrides"/> replace the default test settings.</summary>
     public WebApplicationFactory<Program> CreateFactory(IReadOnlyDictionary<string, string?>? overrides = null)

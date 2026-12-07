@@ -11,7 +11,7 @@ public sealed record AdminCompanyResponse(
     Guid Id,
     string Name,
     string Code,
-    BusinessType BusinessType,
+    string? Industry,
     string Country,
     CompanyStatus Status,
     string? SuspensionReason,
@@ -105,7 +105,7 @@ public sealed class PlatformCompanyService(
         var subs = await subscriptions.GetSummariesAsync(ids, ct);
 
         return companies.Select(c => new AdminCompanyResponse(
-            c.Id, c.Name, c.Code, c.BusinessType, c.Country, c.Status, c.SuspensionReason, c.CreatedAt,
+            c.Id, c.Name, c.Code, c.Industry, c.Country, c.Status, c.SuspensionReason, c.CreatedAt,
             branches.GetValueOrDefault(c.Id), users.GetValueOrDefault(c.Id), apps.GetValueOrDefault(c.Id) ?? [],
             subs.GetValueOrDefault(c.Id))).ToList();
     }

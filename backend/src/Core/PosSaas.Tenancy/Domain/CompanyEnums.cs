@@ -1,15 +1,5 @@
-// Value types describing a company: business type, lifecycle status, tax mode, languages.
+// Value types describing a company: lifecycle status, tax mode, languages.
 namespace PosSaas.Tenancy.Domain;
-
-/// <summary>Spec 4.1. Only Laundry can be chosen in the MVP; the others are shown as "Coming soon".</summary>
-public enum BusinessType
-{
-    Laundry,
-    Supermarket,
-    Restaurant,
-    Gym,
-    VanSales,
-}
 
 public enum CompanyStatus
 {

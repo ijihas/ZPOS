@@ -1,11 +1,14 @@
-// Seeds the platform admin (from configuration) and, when enabled, the demo company "Fresh Clean Laundry"
-// (India, INR, GST) with two branches and demo staff. Idempotent: existing rows are left alone.
+// Seeds the platform admin (from configuration) and, when enabled, the demo account "Fresh Mart Trading" with one company
+// (UAE, AED, VAT; Laundry enabled next to the always-on Inventory & Accounts), two branches and demo staff. Idempotent:
+// existing rows are left alone.
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PosSaas.Identity.Application;
 using PosSaas.Identity.Domain;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Infrastructure.Tenancy;
+using PosSaas.ModuleRegistry.Application;
+using PosSaas.ModuleRegistry.Domain;
 using PosSaas.SharedKernel.Permissions;
 using PosSaas.Tenancy.Application;
 using PosSaas.Tenancy.Domain;
@@ -33,8 +36,9 @@ public sealed class PlatformAdminOptions
 
 public sealed class DevDataSeeder(IServiceProvider services, ILogger<DevDataSeeder> logger)
 {
-    public const string DemoCompanyName = "Fresh Clean Laundry";
-    public const string DemoOwnerEmail = "owner@freshclean.demo";
+    public const string DemoBusinessName = "Fresh Mart Trading";
+    public const string DemoCompanyName = "Fresh Mart Trading";
+    public const string DemoOwnerEmail = "owner@freshmart.demo";
 
     public async Task SeedAsync(SeedOptions options, CancellationToken ct = default)
     {
@@ -82,9 +86,9 @@ public sealed class DevDataSeeder(IServiceProvider services, ILogger<DevDataSeed
     {
         var db = sp.GetRequiredService<AppDbContext>();
         if (await db.Set<Company>().AnyAsync(c => c.Name == DemoCompanyName, ct)) return;
-        if (password.Length < AuthService.MinPasswordLength)
+        if (PasswordPolicy.Check(password).Count > 0)
         {
-            logger.LogWarning("Seed:DemoPassword must be at least {Length} characters; demo data skipped.", AuthService.MinPasswordLength);
+            logger.LogWarning("Seed:DemoPassword does not meet the password rules; demo data skipped.");
             return;
         }
 
@@ -92,27 +96,29 @@ public sealed class DevDataSeeder(IServiceProvider services, ILogger<DevDataSeed
         var owner = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == DemoOwnerEmail, ct);
         if (owner is null)
         {
-            var signup = await auth.SignupAsync(new SignupRequest("Demo Owner", DemoOwnerEmail, "+91 98450 00000", password), ct);
+            var signup = await auth.SignupAsync(new SignupRequest(DemoBusinessName, DemoOwnerEmail, "+971", "50 123 4567", password, password), ct);
             owner = await db.Set<User>().FirstAsync(u => u.Id == signup.Value.UserId, ct);
         }
 
         var tenant = sp.GetRequiredService<TenantContext>();
         tenant.SetUser(owner.Id);
         var company = (await sp.GetRequiredService<OnboardingService>().CreateCompanyAsync(
-            new CreateCompanyRequest(DemoCompanyName, BusinessType.Laundry, "IN", TaxRegistrationNo: "29ABCDE1234F1Z5"), owner.Id, ct)).Value;
+            new CreateCompanyRequest(DemoCompanyName, "AE", Industry: "supermarket", TaxRegistrationNo: "100234567800003",
+                Address: "Al Rigga Road, Deira, Dubai"), owner.Id, ct)).Value;
 
         tenant.SetCompany(company.Id, branchId: null);
+        await sp.GetRequiredService<ModuleService>().EnableAsync(ModuleCatalogue.Laundry, ct);
         var second = (await sp.GetRequiredService<BranchService>().CreateAsync(
-            new SaveBranchRequest("Indiranagar", Address: "100 Feet Road, Indiranagar, Bengaluru", Phone: "+91 80 4000 0002"), ct)).Value;
+            new SaveBranchRequest("Al Barsha", Address: "Al Barsha 1, Dubai", Phone: "+971 4 000 0002"), ct)).Value;
         var headOffice = (await db.Set<Branch>().FirstAsync(b => b.IsHeadOffice, ct)).Id;
 
         var roles = await db.Set<Role>().ToDictionaryAsync(r => r.SystemRole!.Value, r => r.Id, ct);
         var staff = sp.GetRequiredService<StaffService>();
-        await staff.CreateAsync(new CreateStaffRequest("Meera Manager", roles[SystemRole.Manager], Email: "manager@freshclean.demo",
+        await staff.CreateAsync(new CreateStaffRequest("Meera Manager", roles[SystemRole.Manager], Email: "manager@freshmart.demo",
             Password: password, Pin: "1111", AllBranches: true), ct);
-        await staff.CreateAsync(new CreateStaffRequest("Arjun Cashier", roles[SystemRole.Cashier], Username: "arjun.cashier",
+        await staff.CreateAsync(new CreateStaffRequest("Rahul Cashier", roles[SystemRole.Cashier], Username: "rahul.cashier",
             Password: password, Pin: "2222", BranchIds: [headOffice]), ct);
-        await staff.CreateAsync(new CreateStaffRequest("Ravi Staff", roles[SystemRole.Staff], Username: "ravi.staff",
+        await staff.CreateAsync(new CreateStaffRequest("Sara Staff", roles[SystemRole.Staff], Username: "sara.staff",
             Pin: "3333", BranchIds: [second.Id]), ct);
 
         logger.LogInformation("Seeded demo company {Company} ({Code}) with 2 branches and 3 staff", company.Name, company.Code);

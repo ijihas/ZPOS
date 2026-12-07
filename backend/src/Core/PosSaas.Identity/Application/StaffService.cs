@@ -73,17 +73,16 @@ public sealed partial class StaffService(
         var username = string.IsNullOrWhiteSpace(request.Username) ? null : AuthService.Normalize(request.Username);
         var branchIds = (request.BranchIds ?? []).Distinct().ToList();
 
-        var invalid = new ValidationErrors()
+        var errors = new ValidationErrors()
             .AddIf(string.IsNullOrWhiteSpace(request.FullName), "fullName", "validation.required")
             .AddIf(request.FullName?.Trim().Length > 200, "fullName", "validation.too_long")
             .AddIf(email is null && username is null, "email", "validation.email_or_username")
             .AddIf(email is not null && !AuthService.IsEmail(email), "email", "validation.email")
             .AddIf(username is not null && !UsernamePattern().IsMatch(username), "username", "validation.username")
-            .AddIf(request.Password is { } p && p.Length < AuthService.MinPasswordLength, "password", "validation.password_too_short")
             .AddIf(request.Pin is not null && !PinPolicy.IsValidFormat(request.Pin), "pin", "validation.pin_format")
-            .AddIf(!request.AllBranches && branchIds.Count == 0, "branchIds", "validation.required")
-            .ToError();
-        if (invalid is not null) return invalid;
+            .AddIf(!request.AllBranches && branchIds.Count == 0, "branchIds", "validation.required");
+        if (request.Password is not null) foreach (var rule in PasswordPolicy.Check(request.Password)) errors.Add("password", rule);
+        if (errors.ToError() is { } invalid) return invalid;
 
         var role = await db.Set<Role>().FirstOrDefaultAsync(r => r.Id == request.RoleId, ct);
         if (role is null) return RoleNotFound;

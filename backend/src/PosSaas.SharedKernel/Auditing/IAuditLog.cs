@@ -8,6 +8,12 @@ public interface IAuditLog
     /// pass the affected company. The actor is the current user. Nothing is written until SaveChanges.
     /// </summary>
     void Record(string action, string entityType, Guid? entityId, object? data = null, Guid? companyId = null);
+
+    /// <summary>
+    /// Stages an entry that belongs to no company (e.g. a sign-up), stored with an empty company id. The actor defaults to
+    /// the current user; pass it when nobody is signed in yet.
+    /// </summary>
+    void RecordPlatform(string action, string entityType, Guid? entityId, object? data = null, Guid? actorUserId = null);
 }
 
 /// <summary>Audit action names, "area.verb".</summary>
@@ -22,6 +28,8 @@ public static class AuditActions
     public const string PlanChanged = "subscription.plan_changed";
     public const string CompanySuspended = "company.suspended";
     public const string CompanyReactivated = "company.reactivated";
+    public const string CompanyCreated = "company.created";
+    public const string UserSignedUp = "user.signed_up";
     public const string ModuleEnabled = "module.enabled";
     public const string ModuleDisabled = "module.disabled";
     public const string BranchCreated = "branch.created";

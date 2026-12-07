@@ -32,6 +32,8 @@ public sealed class IdentityModule : IModule
         services.AddScoped<StaffService>();
         services.AddScoped<RoleService>();
         services.AddScoped<ICompanyMembershipDirectory, CompanyMembershipDirectory>();
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICompanySessionIssuer, CompanySessionIssuer>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapIdentityEndpoints();

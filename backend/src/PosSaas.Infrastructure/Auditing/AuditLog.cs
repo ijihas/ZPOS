@@ -16,10 +16,18 @@ internal sealed class AuditLog(AppDbContext db, ITenantContext context) : IAudit
         if (tenant == Guid.Empty)
             throw new InvalidOperationException($"Audit entry '{action}' needs a company: select one or pass companyId.");
 
+        Add(tenant, context.UserId, action, entityType, entityId, data);
+    }
+
+    public void RecordPlatform(string action, string entityType, Guid? entityId, object? data = null, Guid? actorUserId = null) =>
+        Add(Guid.Empty, actorUserId ?? context.UserId, action, entityType, entityId, data);
+
+    private void Add(Guid tenant, Guid? actor, string action, string entityType, Guid? entityId, object? data)
+    {
         db.Add(new AuditLogEntry
         {
             TenantId = tenant,
-            CreatedByUserId = context.UserId,
+            CreatedByUserId = actor,
             Action = action,
             EntityType = entityType,
             EntityId = entityId,

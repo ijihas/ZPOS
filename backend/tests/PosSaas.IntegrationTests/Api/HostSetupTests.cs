@@ -46,17 +46,19 @@ public class HostSetupTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Demo_seed_creates_the_laundry_company_with_two_branches_and_staff()
+    public async Task Demo_seed_creates_fresh_mart_with_two_branches_laundry_and_staff()
     {
         var factory = fixture.CreateFactory(new Dictionary<string, string?> { ["Seed:DemoData"] = "true" });
         var api = new ApiClient(factory.CreateClient());
 
-        var login = await api.LoginAsync("owner@freshclean.demo", ApiFixture.DemoPassword);
+        var login = await api.LoginAsync("owner@freshmart.demo", ApiFixture.DemoPassword);
         var userToken = login.GetProperty("accessToken").GetString()!;
         var company = Assert.Single((await api.GetJsonAsync("/api/companies/mine", userToken)).EnumerateArray());
-        Assert.Equal("Fresh Clean Laundry", company.GetProperty("name").GetString());
-        Assert.Equal("INR", company.GetProperty("currency").GetString());
-        Assert.Equal("IndiaGST", company.GetProperty("taxMode").GetString());
+        Assert.Equal("Fresh Mart Trading", company.GetProperty("name").GetString());
+        Assert.Equal("AED", company.GetProperty("currency").GetString());
+        Assert.Equal("GCCVAT", company.GetProperty("taxMode").GetString());
+        Assert.Equal(2, company.GetProperty("activeAppCount").GetInt32());
+        Assert.Equal("Fresh Mart Trading", (await api.GetJsonAsync("/api/auth/me", userToken)).GetProperty("businessName").GetString());
 
         var token = (await api.SelectCompanyAsync(userToken, company.GetProperty("id").GetGuid())).GetProperty("accessToken").GetString();
         Assert.Equal(2, (await api.GetJsonAsync("/api/branches", token)).GetArrayLength());
@@ -64,6 +66,6 @@ public class HostSetupTests(ApiFixture fixture)
         Assert.Equal(["Cashier", "Manager", "Owner", "Staff"], staff.EnumerateArray().Select(s => s.GetProperty("role").GetString()).Order());
 
         // Staff can sign in with a username instead of an email.
-        Assert.Equal(HttpStatusCode.OK, (await api.PostAsync("/api/auth/login", new { login = "arjun.cashier", password = ApiFixture.DemoPassword })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.PostAsync("/api/auth/login", new { login = "rahul.cashier", password = ApiFixture.DemoPassword })).StatusCode);
     }
 }

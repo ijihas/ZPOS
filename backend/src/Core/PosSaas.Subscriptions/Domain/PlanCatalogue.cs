@@ -9,7 +9,9 @@ public static class PlanCatalogue
 
     public const int TrialDays = 14;
 
-    private static readonly string[] AllApps = ["laundry", "supermarket", "restaurant", "waiter", "gym", "van-sales", "crm"];
+    // Inventory & Accounts is always on (spec 5.12); it is listed so plan screens show it as included.
+    private static readonly string[] BasicApps = ["inventory-accounts", "laundry"];
+    private static readonly string[] AllApps = ["inventory-accounts", "laundry", "retail-pos", "restaurant", "waiter", "gym", "van-sales", "crm"];
 
     public static readonly Guid TrialId = new("0193f0a0-0000-7000-8000-000000000001");
     public static readonly Guid StarterId = new("0193f0a0-0000-7000-8000-000000000002");
@@ -19,8 +21,8 @@ public static class PlanCatalogue
 
     public static IReadOnlyList<Plan> Plans { get; } =
     [
-        new() { Id = TrialId, Key = Trial, Name = "Trial", MaxBranches = 2, MaxUsers = 5, AllowedModuleKeys = ["laundry"], SortOrder = 1, CreatedAt = Seeded },
-        new() { Id = StarterId, Key = Starter, Name = "Starter", MaxBranches = 1, MaxUsers = 5, AllowedModuleKeys = ["laundry"], SortOrder = 2, CreatedAt = Seeded },
+        new() { Id = TrialId, Key = Trial, Name = "Trial", MaxBranches = 2, MaxUsers = 5, AllowedModuleKeys = BasicApps, SortOrder = 1, CreatedAt = Seeded },
+        new() { Id = StarterId, Key = Starter, Name = "Starter", MaxBranches = 1, MaxUsers = 5, AllowedModuleKeys = BasicApps, SortOrder = 2, CreatedAt = Seeded },
         new() { Id = ProfessionalId, Key = Professional, Name = "Professional", MaxBranches = 5, MaxUsers = 25, AllowedModuleKeys = AllApps, SortOrder = 3, CreatedAt = Seeded },
     ];
 

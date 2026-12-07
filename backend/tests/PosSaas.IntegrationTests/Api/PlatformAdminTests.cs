@@ -43,7 +43,7 @@ public class PlatformAdminTests(ApiFixture fixture)
         var item = Assert.Single(page.GetProperty("items").EnumerateArray());
         Assert.Equal(owner.CompanyId, item.GetProperty("id").GetGuid());
         Assert.Equal(1, item.GetProperty("branchCount").GetInt32());
-        Assert.Equal(["laundry"], item.GetProperty("activeModules").EnumerateArray().Select(m => m.GetString()));
+        Assert.Equal(["inventory-accounts", "laundry"], item.GetProperty("activeModules").EnumerateArray().Select(m => m.GetString()));
         Assert.Equal("trial", item.GetProperty("subscription").GetProperty("planKey").GetString());
 
         var stats = await _api.GetJsonAsync("/api/admin/stats", admin);
@@ -65,7 +65,7 @@ public class PlatformAdminTests(ApiFixture fixture)
 
         // The token is still valid, but the tenant middleware re-checks the company on every request.
         await AssertProblemAsync(await _api.GetAsync("/api/branches", owner.Token), HttpStatusCode.Forbidden, "company.access_denied");
-        await AssertProblemAsync(await _api.PostAsync("/api/auth/refresh", new { refreshToken = owner.RefreshToken }),
+        await AssertProblemAsync(await _api.RefreshAsync(owner.RefreshToken),
             HttpStatusCode.Forbidden, "auth.not_a_member");
 
         await _api.PostJsonAsync($"/api/admin/companies/{owner.CompanyId}/reactivate", null, admin);

@@ -1,4 +1,5 @@
-// Pure enable/disable rules: coming-soon gate, plan gate (allowed apps), required modules, dependents that block disabling.
+// Pure enable/disable rules: coming-soon gate, plan gate (allowed apps), required modules, always-on apps and dependents
+// that block disabling.
 using PosSaas.SharedKernel;
 
 namespace PosSaas.ModuleRegistry.Domain;
@@ -14,7 +15,7 @@ public static class ModuleRules
             return Error.Conflict("module.coming_soon", $"{module.Name} is coming soon", Args(module));
         }
 
-        if (planAllowedKeys is not null && !planAllowedKeys.Contains(module.Key))
+        if (!module.IsAlwaysOn && planAllowedKeys is not null && !planAllowedKeys.Contains(module.Key))
         {
             return Error.Conflict("module.not_in_plan", $"{module.Name} is not included in your plan", Args(module));
         }
@@ -28,6 +29,11 @@ public static class ModuleRules
 
     public static Result CanDisable(string moduleKey, IReadOnlySet<string> activeKeys, IReadOnlyCollection<ModuleDefinition> catalogue)
     {
+        if (catalogue.FirstOrDefault(d => d.Key == moduleKey) is { IsAlwaysOn: true } alwaysOn)
+        {
+            return Error.Conflict("module.always_on", $"{alwaysOn.Name} is always on and cannot be disabled", Args(alwaysOn));
+        }
+
         var dependents = catalogue.Where(d => activeKeys.Contains(d.Key) && d.RequiresKeys.Contains(moduleKey)).ToList();
 
         return dependents.Count == 0

@@ -1,4 +1,4 @@
-// Enable/disable rules of the module registry: coming-soon gate, dependencies and plan gates.
+// Enable/disable rules of the module registry: always-on apps, coming-soon gate, dependencies and plan gates.
 using PosSaas.ModuleRegistry.Domain;
 
 namespace PosSaas.UnitTests;
@@ -20,14 +20,40 @@ public class ModuleRulesTests
     private static HashSet<string> Set(params string[] keys) => [.. keys];
 
     [Fact]
-    public void Laundry_is_the_only_module_that_can_be_enabled_in_the_mvp()
+    public void Inventory_and_accounts_and_laundry_are_the_only_buildable_apps()
     {
-        Assert.True(ModuleRules.CanEnable(Get(ModuleCatalogue.Laundry), AnyPlan, NoneActive, Catalogue).IsSuccess);
-        Assert.Equal([ModuleCatalogue.Laundry], Catalogue.Where(d => !d.IsComingSoon).Select(d => d.Key));
+        Assert.Equal([ModuleCatalogue.InventoryAccounts, ModuleCatalogue.Laundry], Catalogue.Where(d => !d.IsComingSoon).Select(d => d.Key));
+        Assert.Equal([ModuleCatalogue.InventoryAccounts], ModuleCatalogue.AlwaysOnKeys);
+    }
+
+    [Fact]
+    public void Laundry_can_be_set_up_once_inventory_and_accounts_is_active()
+    {
+        var laundry = Get(ModuleCatalogue.Laundry);
+
+        Assert.Equal("module.requires", ModuleRules.CanEnable(laundry, AnyPlan, NoneActive, Catalogue).Error.Code);
+        Assert.True(ModuleRules.CanEnable(laundry, AnyPlan, Set(ModuleCatalogue.InventoryAccounts), Catalogue).IsSuccess);
+    }
+
+    [Fact]
+    public void Always_on_app_cannot_be_disabled()
+    {
+        var result = ModuleRules.CanDisable(ModuleCatalogue.InventoryAccounts, Set(ModuleCatalogue.InventoryAccounts), Catalogue);
+
+        Assert.Equal("module.always_on", result.Error.Code);
+        Assert.Equal("Inventory & Accounts is always on and cannot be disabled", result.Error.Message);
+    }
+
+    [Fact]
+    public void Always_on_app_ignores_the_plan_gate()
+    {
+        var result = ModuleRules.CanEnable(Get(ModuleCatalogue.InventoryAccounts), Set(ModuleCatalogue.Laundry), NoneActive, Catalogue);
+
+        Assert.True(result.IsSuccess);
     }
 
     [Theory]
-    [InlineData(ModuleCatalogue.Supermarket, "Supermarket POS is coming soon")]
+    [InlineData(ModuleCatalogue.RetailPos, "Retail POS is coming soon")]
     [InlineData(ModuleCatalogue.Restaurant, "Restaurant POS is coming soon")]
     [InlineData(ModuleCatalogue.Gym, "Gym Management is coming soon")]
     [InlineData(ModuleCatalogue.Waiter, "Waiter Ordering App is coming soon")]

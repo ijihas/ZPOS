@@ -10,7 +10,8 @@ public sealed class Company : Entity
     /// <summary>Unique human-readable code generated at creation, e.g. "FCL-001".</summary>
     public string Code { get; set; } = string.Empty;
 
-    public BusinessType BusinessType { get; set; }
+    /// <summary>Optional, for reports only (spec 4.1); one of <see cref="Industries.All"/>.</summary>
+    public string? Industry { get; set; }
 
     /// <summary>ISO 3166-1 alpha-2: IN, AE, SA, QA, OM, KW, BH.</summary>
     public string Country { get; set; } = string.Empty;
@@ -22,6 +23,7 @@ public sealed class Company : Entity
     public string Timezone { get; set; } = string.Empty;
 
     public string? TaxRegistrationNo { get; set; }
+    public string? Address { get; set; }
     public TaxMode TaxMode { get; set; }
     public string? LogoUrl { get; set; }
 

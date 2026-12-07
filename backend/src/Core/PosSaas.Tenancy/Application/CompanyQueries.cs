@@ -23,7 +23,7 @@ public sealed class CompanyQueries(
         var roles = mine.ToDictionary(m => m.CompanyId, m => m.RoleName);
 
         return companies.Select(c => new MyCompanyResponse(
-            c.Id, c.Name, c.Code, c.BusinessType, c.Country, c.Currency, c.Timezone, c.TaxMode, c.Status, c.LogoUrl,
+            c.Id, c.Name, c.Code, c.Industry, c.Country, c.Currency, c.Timezone, c.TaxMode, c.TaxRegistrationNo, c.Address, c.Status, c.LogoUrl,
             c.DefaultLanguage, roles[c.Id], apps.GetValueOrDefault(c.Id)?.Length ?? 0, users.GetValueOrDefault(c.Id),
             subs.GetValueOrDefault(c.Id))).ToList();
     }

@@ -17,6 +17,13 @@
   "validation.email_or_username": "Enter an email or a username.",
   "validation.username": "Use 3–32 lowercase letters, digits, dots, dashes or underscores.",
   "validation.password_too_short": "Password must be at least 8 characters.",
+  "validation.password_uppercase": "Password needs at least one uppercase letter.",
+  "validation.password_lowercase": "Password needs at least one lowercase letter.",
+  "validation.password_digit": "Password needs at least one number.",
+  "validation.password_special": "Password needs at least one special character.",
+  "validation.password_mismatch": "Passwords do not match.",
+  "validation.phone": "Enter a valid phone number for the selected country.",
+  "validation.referral_code": "Referral codes have 4–20 letters or numbers.",
   "validation.pin_format": "PIN must be exactly 4 digits.",
   "validation.unsupported_country": "Choose one of the supported countries.",
   "validation.unknown_branch": "One or more branches do not exist.",
@@ -35,7 +42,6 @@
   "auth.pin_invalid": "Wrong PIN. {attemptsLeft} attempts left.",
 
   "company.access_denied": "You are not an active member of this company, or the company is suspended.",
-  "company.business_type_coming_soon": "This business type is coming soon. Only Laundry is available now.",
   "company.not_found": "Company not found.",
 
   "branch.not_found": "Branch not found.",
@@ -65,5 +71,6 @@
   "module.coming_soon": "This application is coming soon.",
   "module.not_in_plan": "This application is not included in your plan.",
   "module.requires": "Enable the required application first.",
-  "module.required_by": "Another active application depends on this one."
+  "module.required_by": "Another active application depends on this one.",
+  "module.always_on": "This application is always on and cannot be disabled."
 }

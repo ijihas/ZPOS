@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Stub application module "supermarket" (Coming soon, spec section 7). Built out in a later phase. -->
+  <!-- Stub application module "retail-pos" (Coming soon, spec section 7). Built out in a later phase. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

@@ -1,4 +1,4 @@
-// ModuleRegistry's implementations of the Tenancy ports: active apps per company, and staging an app for a new company.
+// ModuleRegistry's implementations of the Tenancy ports: active apps per company, and staging the default apps for a new company.
 using Microsoft.EntityFrameworkCore;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.ModuleRegistry.Domain;
@@ -18,17 +18,17 @@ internal sealed class CompanyAppStats(AppDbContext db, TimeProvider clock) : ICo
         return rows.GroupBy(r => r.TenantId).ToDictionary(g => g.Key, g => g.Select(r => r.ModuleKey).Order().ToArray());
     }
 
-    public void StageActivation(Guid companyId, string moduleKey)
+    public void StageDefaultApps(Guid companyId)
     {
-        if (ModuleCatalogue.All.FirstOrDefault(d => d.Key == moduleKey) is not { IsComingSoon: false })
-            throw new InvalidOperationException($"Module '{moduleKey}' cannot be enabled for a new company.");
-
-        db.Add(new CompanyModule
+        foreach (var key in ModuleCatalogue.AlwaysOnKeys)
         {
-            TenantId = companyId,
-            ModuleKey = moduleKey,
-            Status = ModuleStatus.Active,
-            EnabledAt = clock.GetUtcNow().UtcDateTime,
-        });
+            db.Add(new CompanyModule
+            {
+                TenantId = companyId,
+                ModuleKey = key,
+                Status = ModuleStatus.Active,
+                EnabledAt = clock.GetUtcNow().UtcDateTime,
+            });
+        }
     }
 }

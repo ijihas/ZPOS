@@ -5,6 +5,7 @@ using PosSaas.Identity.Domain;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Infrastructure.Security;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Auditing;
 using PosSaas.Tenancy.Domain;
 
 namespace PosSaas.Identity.Application;
@@ -16,9 +17,9 @@ public sealed class AuthService(
     ITokenService tokens,
     TokenIssuer issuer,
     CompanyAccessService access,
+    IAuditLog audit,
     TimeProvider clock)
 {
-    public const int MinPasswordLength = 8;
 
     public static readonly Error EmailTaken = Error.Conflict("auth.email_taken", "This email is already registered.");
     public static readonly Error InvalidCredentials = Error.Unauthorized("auth.invalid_credentials", "Email/username or password is incorrect.");
@@ -37,35 +38,59 @@ public sealed class AuthService(
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>Spec 4.1 step 1: creates the account only (no company) and signs it in.</summary>
     public async Task<Result<AuthTokensResponse>> SignupAsync(SignupRequest request, CancellationToken ct)
     {
         var email = Normalize(request.Email);
-        var invalid = new ValidationErrors()
-            .AddIf(string.IsNullOrWhiteSpace(request.FullName), "fullName", "validation.required")
-            .AddIf(request.FullName?.Trim().Length > 200, "fullName", "validation.too_long")
-            .AddIf(!IsEmail(email), "email", "validation.email")
+        var phoneCountry = Countries.FindByDialCode(request.PhoneCountryCode);
+        var phone = phoneCountry is null ? null : PhoneNumbers.Normalize(phoneCountry, request.Phone);
+        var whatsAppCountry = request.WhatsAppSameAsPhone ? phoneCountry : Countries.FindByDialCode(request.WhatsAppCountryCode);
+        var whatsApp = request.WhatsAppSameAsPhone ? phone
+            : string.IsNullOrWhiteSpace(request.WhatsAppNumber) ? null
+            : whatsAppCountry is null ? null : PhoneNumbers.Normalize(whatsAppCountry, request.WhatsAppNumber);
+        var referral = string.IsNullOrWhiteSpace(request.ReferralCode) ? null : ReferralCodes.Normalize(request.ReferralCode);
+
+        var errors = new ValidationErrors()
+            .AddIf(string.IsNullOrWhiteSpace(request.BusinessName), "businessName", "validation.required")
+            .AddIf(request.BusinessName?.Trim().Length > 200, "businessName", "validation.too_long")
+            .AddIf(string.IsNullOrWhiteSpace(request.Email), "email", "validation.required")
+            .AddIf(!string.IsNullOrWhiteSpace(request.Email) && !IsEmail(email), "email", "validation.email")
+            .AddIf(phoneCountry is null, "phoneCountryCode", "validation.unsupported_country")
             .AddIf(string.IsNullOrWhiteSpace(request.Phone), "phone", "validation.required")
-            .AddIf(request.Phone?.Trim().Length > 32, "phone", "validation.too_long")
-            .AddIf((request.Password?.Length ?? 0) < MinPasswordLength, "password", "validation.password_too_short")
-            .AddIf(request.PreferredLanguage is { } l && !Languages.Supported.Contains(l), "preferredLanguage", "validation.invalid_value")
-            .ToError();
-        if (invalid is not null) return invalid;
+            .AddIf(phoneCountry is not null && !string.IsNullOrWhiteSpace(request.Phone) && phone is null, "phone", "validation.phone")
+            .AddIf(!request.WhatsAppSameAsPhone && !string.IsNullOrWhiteSpace(request.WhatsAppNumber) && whatsAppCountry is null,
+                "whatsAppCountryCode", "validation.unsupported_country")
+            .AddIf(!request.WhatsAppSameAsPhone && whatsAppCountry is not null && !string.IsNullOrWhiteSpace(request.WhatsAppNumber) && whatsApp is null,
+                "whatsAppNumber", "validation.phone")
+            .AddIf(request.ConfirmPassword != request.Password, "confirmPassword", "validation.password_mismatch")
+            .AddIf(!string.IsNullOrWhiteSpace(request.ReferralCode) && referral is null, "referralCode", "validation.referral_code")
+            .AddIf(request.PreferredLanguage is { } l && !Languages.Supported.Contains(l), "preferredLanguage", "validation.invalid_value");
+        foreach (var rule in PasswordPolicy.Check(request.Password)) errors.Add("password", rule);
+        if (errors.ToError() is { } invalid) return invalid;
         if (await db.Set<User>().AnyAsync(u => u.Email == email, ct)) return EmailTaken;
 
+        var businessName = request.BusinessName.Trim();
         var user = new User
         {
-            FullName = request.FullName.Trim(),
+            FullName = businessName,
+            BusinessName = businessName,
             Email = email,
-            Phone = request.Phone.Trim(),
+            PhoneCountryCode = phoneCountry!.DialCode,
+            Phone = phone,
+            WhatsAppCountryCode = whatsApp is null ? null : whatsAppCountry!.DialCode,
+            WhatsAppNumber = whatsApp,
+            ReferralCode = referral,
             PreferredLanguage = request.PreferredLanguage ?? Languages.English,
         };
         user.PasswordHash = hasher.HashPassword(user, request.Password);
         db.Add(user);
+        audit.RecordPlatform(AuditActions.UserSignedUp, nameof(User), user.Id, new { referralCode = referral }, user.Id);
 
-        var (response, _) = await issuer.IssueAsync(user, null, null, null, ct);
+        var (response, _) = await issuer.IssueAsync(user, null, null, null, persistent: true, ct);
         await db.SaveChangesAsync(ct);
         return response;
     }
+
 
     public async Task<Result<AuthTokensResponse>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
@@ -77,16 +102,16 @@ public sealed class AuthService(
         if (verified == PasswordVerificationResult.Failed) return InvalidCredentials;
         if (verified == PasswordVerificationResult.SuccessRehashNeeded) user.PasswordHash = hasher.HashPassword(user, request.Password!);
 
-        var (response, _) = await issuer.IssueAsync(user, null, null, null, ct);
+        var (response, _) = await issuer.IssueAsync(user, null, null, null, request.RememberMe, ct);
         await db.SaveChangesAsync(ct);
         return response;
     }
 
     /// <summary>Rotates the refresh token. Presenting an already-rotated token revokes the whole session family.</summary>
-    public async Task<Result<AuthTokensResponse>> RefreshAsync(RefreshRequest request, CancellationToken ct)
+    public async Task<Result<AuthTokensResponse>> RefreshAsync(string? refreshToken, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken)) return InvalidRefreshToken;
-        var hash = tokens.HashRefreshToken(request.RefreshToken);
+        if (string.IsNullOrWhiteSpace(refreshToken)) return InvalidRefreshToken;
+        var hash = tokens.HashRefreshToken(refreshToken);
         var current = await db.Set<RefreshToken>().FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (current is null) return InvalidRefreshToken;
 
@@ -122,7 +147,7 @@ public sealed class AuthService(
                 : await access.DefaultBranchAsync(membership, ct);
         }
 
-        var (response, next) = await issuer.IssueAsync(user, membership, branchId, current.FamilyId, ct);
+        var (response, next) = await issuer.IssueAsync(user, membership, branchId, current.FamilyId, current.Persistent, ct);
         current.RevokedAt = Now;
         current.RevokedReason = "rotated";
         current.ReplacedByTokenId = next.Id;
@@ -131,26 +156,35 @@ public sealed class AuthService(
     }
 
     /// <summary>Ends the session the refresh token belongs to. Always succeeds (no token oracle).</summary>
-    public async Task LogoutAsync(RefreshRequest request, CancellationToken ct)
+    public async Task LogoutAsync(string? refreshToken, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(request.RefreshToken)) return;
-        var hash = tokens.HashRefreshToken(request.RefreshToken);
+        if (string.IsNullOrWhiteSpace(refreshToken)) return;
+        var hash = tokens.HashRefreshToken(refreshToken);
         var token = await db.Set<RefreshToken>().FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (token is null) return;
         await RevokeFamilyAsync(token.FamilyId, "logout", ct);
         await db.SaveChangesAsync(ct);
     }
 
-    public async Task<Result<AuthTokensResponse>> SelectCompanyAsync(SelectCompanyRequest request, CancellationToken ct)
+    public async Task<Result<AuthTokensResponse>> SelectCompanyAsync(SelectCompanyRequest request, string? currentRefreshToken, CancellationToken ct)
     {
         var user = await CurrentUserAsync(ct);
         if (user is null) return InvalidCredentials;
+        return await SignInToCompanyAsync(user, request.CompanyId, request.BranchId, currentRefreshToken, ct);
+    }
 
-        var membership = await access.GetAccessAsync(user.Id, request.CompanyId, ct);
+    /// <summary>
+    /// Issues a company session for <paramref name="user"/> and ends the session the device held before (its refresh
+    /// token is revoked; "Remember me" carries over).
+    /// </summary>
+    public async Task<Result<AuthTokensResponse>> SignInToCompanyAsync(
+        User user, Guid companyId, Guid? requestedBranchId, string? currentRefreshToken, CancellationToken ct)
+    {
+        var membership = await access.GetAccessAsync(user.Id, companyId, ct);
         if (membership is null) return NotAMember;
 
         Guid? branchId;
-        if (request.BranchId is { } requested)
+        if (requestedBranchId is { } requested)
         {
             if (!await access.CanUseBranchAsync(membership, requested, ct)) return BranchDenied;
             branchId = requested;
@@ -160,24 +194,14 @@ public sealed class AuthService(
             branchId = await access.DefaultBranchAsync(membership, ct);
         }
 
-        if (!string.IsNullOrWhiteSpace(request.RefreshToken))
-        {
-            var hash = tokens.HashRefreshToken(request.RefreshToken);
-            var previous = await db.Set<RefreshToken>().FirstOrDefaultAsync(t => t.TokenHash == hash && t.UserId == user.Id, ct);
-            if (previous?.RevokedAt is null && previous is not null)
-            {
-                previous.RevokedAt = Now;
-                previous.RevokedReason = "company_selected";
-            }
-        }
-
-        var (response, _) = await issuer.IssueAsync(user, membership, branchId, null, ct);
+        var persistent = await EndDeviceSessionAsync(currentRefreshToken, "company_selected", ct);
+        var (response, _) = await issuer.IssueAsync(user, membership, branchId, null, persistent, ct);
         await db.SaveChangesAsync(ct);
         return response;
     }
 
     /// <summary>Switches the POS device to another staff member of the same company and branch (spec 4.4).</summary>
-    public async Task<Result<AuthTokensResponse>> PinLoginAsync(PinLoginRequest request, CancellationToken ct)
+    public async Task<Result<AuthTokensResponse>> PinLoginAsync(PinLoginRequest request, string? currentRefreshToken, CancellationToken ct)
     {
         if (!PinPolicy.IsValidFormat(request.Pin)) return PinInvalidFormat;
         if (context.BranchId is not { } branchId) return PinRequiresBranch;
@@ -203,7 +227,8 @@ public sealed class AuthService(
             };
         }
 
-        var (response, _) = await issuer.IssueAsync(user, target, branchId, null, ct);
+        var persistent = await EndDeviceSessionAsync(currentRefreshToken, "pin_switch", ct);
+        var (response, _) = await issuer.IssueAsync(user, target, branchId, null, persistent, ct);
         await db.SaveChangesAsync(ct);
         return response;
     }
@@ -236,7 +261,10 @@ public sealed class AuthService(
                 membership.BranchIds, await access.GetPermissionsAsync(membership, ct));
         }
 
-        return new MeResponse(user.Id, user.FullName, user.Email, user.Username, user.Phone, user.PreferredLanguage, user.IsPlatformAdmin, company);
+        var companyCount = await db.Set<UserCompanyMembership>().CountAsync(m => m.UserId == user.Id && m.IsActive, ct);
+        return new MeResponse(user.Id, user.FullName, user.BusinessName, user.Email, user.EmailVerified, user.Username,
+            user.PhoneCountryCode, user.Phone, user.WhatsAppCountryCode, user.WhatsAppNumber, user.PreferredLanguage, user.IsPlatformAdmin,
+            companyCount, company);
     }
 
     /// <summary>Revokes the user's active sessions in a company (used when a membership is deactivated).</summary>
@@ -244,6 +272,21 @@ public sealed class AuthService(
     {
         var active = await db.Set<RefreshToken>().Where(t => t.UserId == userId && t.CompanyId == companyId && t.RevokedAt == null).ToListAsync(ct);
         active.ForEach(t => { t.RevokedAt = Now; t.RevokedReason = reason; });
+    }
+
+    /// <summary>Revokes the refresh token the device held (if any) and returns whether that session was persistent.</summary>
+    private async Task<bool> EndDeviceSessionAsync(string? refreshToken, string reason, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken)) return true;
+        var hash = tokens.HashRefreshToken(refreshToken);
+        var previous = await db.Set<RefreshToken>().FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
+        if (previous is null) return true;
+        if (previous.RevokedAt is null)
+        {
+            previous.RevokedAt = Now;
+            previous.RevokedReason = reason;
+        }
+        return previous.Persistent;
     }
 
     private async Task RevokeFamilyAsync(Guid familyId, string reason, CancellationToken ct)

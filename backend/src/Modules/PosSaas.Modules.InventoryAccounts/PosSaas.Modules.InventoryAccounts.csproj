@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application module "inventory-accounts" (Inventory &amp; Accounts, spec 5.12): always on; built in Phases 4-5. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PosSaas.Identity.Application;
+using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Http;
 using PosSaas.SharedKernel.Permissions;
 using PosSaas.SharedKernel.Security;
@@ -15,18 +16,19 @@ internal static class IdentityEndpoints
     {
         var auth = endpoints.MapGroup("/api/auth").WithTags("Auth");
 
-        auth.MapPost("/signup", async (SignupRequest request, AuthService service, CancellationToken ct) =>
-                (await service.SignupAsync(request, ct)).ToHttp())
+        auth.MapPost("/signup", async (SignupRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.SignupAsync(request, ct)).ToSession(http))
             .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
-        auth.MapPost("/login", async (LoginRequest request, AuthService service, CancellationToken ct) =>
-                (await service.LoginAsync(request, ct)).ToHttp())
+        auth.MapPost("/login", async (LoginRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.LoginAsync(request, ct)).ToSession(http))
             .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
-        auth.MapPost("/refresh", async (RefreshRequest request, AuthService service, CancellationToken ct) =>
-                (await service.RefreshAsync(request, ct)).ToHttp())
+        auth.MapPost("/refresh", async (AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.RefreshAsync(RefreshCookie.Read(http), ct)).ToSession(http, clearOnFailure: true))
             .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
-        auth.MapPost("/logout", async (RefreshRequest request, AuthService service, CancellationToken ct) =>
+        auth.MapPost("/logout", async (AuthService service, HttpContext http, CancellationToken ct) =>
             {
-                await service.LogoutAsync(request, ct);
+                await service.LogoutAsync(RefreshCookie.Read(http), ct);
+                RefreshCookie.Clear(http);
                 return TypedResults.NoContent();
             })
             .AllowAnonymous();
@@ -34,8 +36,8 @@ internal static class IdentityEndpoints
         auth.MapPost("/forgot-password", async (ForgotPasswordRequest request, PasswordResetService service, CancellationToken ct) =>
                 await service.RequestResetAsync(request, ct) is { IsFailure: true } failed ? failed.Error.ToProblem() : (IResult)TypedResults.Accepted((string?)null))
             .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
-        auth.MapPost("/select-company", async (SelectCompanyRequest request, AuthService service, CancellationToken ct) =>
-                (await service.SelectCompanyAsync(request, ct)).ToHttp())
+        auth.MapPost("/select-company", async (SelectCompanyRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.SelectCompanyAsync(request, RefreshCookie.Read(http), ct)).ToSession(http))
             .RequireAuthorization();
         auth.MapGet("/me", async (AuthService service, CancellationToken ct) => (await service.MeAsync(ct)).ToHttp())
             .RequireAuthorization();
@@ -43,8 +45,8 @@ internal static class IdentityEndpoints
         // POS quick switch: the device already holds a company token for a branch.
         auth.MapGet("/pin-users", async (AuthService service, CancellationToken ct) => (await service.PinUsersAsync(ct)).ToHttp())
             .RequireAuthorization(AuthPolicies.CompanySelected);
-        auth.MapPost("/pin-login", async (PinLoginRequest request, AuthService service, CancellationToken ct) =>
-                (await service.PinLoginAsync(request, ct)).ToHttp())
+        auth.MapPost("/pin-login", async (PinLoginRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.PinLoginAsync(request, RefreshCookie.Read(http), ct)).ToSession(http))
             .RequireAuthorization(AuthPolicies.CompanySelected).RequireRateLimiting(RateLimitPolicies.Auth);
         auth.MapPut("/me/pin", async (SetPinRequest request, StaffService staff, CancellationToken ct) =>
                 await staff.MyMembershipIdAsync(ct) is { } id
@@ -75,5 +77,17 @@ internal static class IdentityEndpoints
             .RequirePermission(IdentityPermissions.RolesManage);
 
         return endpoints;
+    }
+
+    /// <summary>200 with the token body and the refresh cookie set; on failure the problem (and, for refresh, a cleared cookie).</summary>
+    private static IResult ToSession(this Result<AuthTokensResponse> result, HttpContext http, bool clearOnFailure = false)
+    {
+        if (result.IsFailure)
+        {
+            if (clearOnFailure) RefreshCookie.Clear(http);
+            return result.Error.ToProblem();
+        }
+        RefreshCookie.Write(http, result.Value);
+        return TypedResults.Ok(result.Value);
     }
 }

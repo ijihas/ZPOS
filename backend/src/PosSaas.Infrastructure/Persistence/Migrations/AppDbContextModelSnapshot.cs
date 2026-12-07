@@ -122,6 +122,9 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Persistent")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid?>("ReplacedByTokenId")
                         .HasColumnType("uuid");
 
@@ -239,12 +242,19 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BusinessName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("EmailVerified")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -262,10 +272,18 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<string>("PhoneCountryCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
                     b.Property<string>("PreferredLanguage")
                         .IsRequired()
                         .HasMaxLength(5)
                         .HasColumnType("character varying(5)");
+
+                    b.Property<string>("ReferralCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -276,6 +294,14 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Username")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("WhatsAppCountryCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("WhatsAppNumber")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
@@ -576,6 +602,9 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<bool>("IsAlwaysOn")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsComingSoon")
                         .HasColumnType("boolean");
 
@@ -603,27 +632,16 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Key = "supermarket",
+                            Key = "inventory-accounts",
                             Color = "#2563EB",
-                            DescriptionKey = "modules.supermarket.description",
-                            Icon = "shopping-cart",
-                            IsComingSoon = true,
-                            Name = "Supermarket POS",
-                            NameKey = "modules.supermarket.name",
+                            DescriptionKey = "modules.inventory-accounts.description",
+                            Icon = "boxes",
+                            IsAlwaysOn = true,
+                            IsComingSoon = false,
+                            Name = "Inventory & Accounts",
+                            NameKey = "modules.inventory-accounts.name",
                             RequiresKeys = new string[0],
                             SortOrder = 1
-                        },
-                        new
-                        {
-                            Key = "restaurant",
-                            Color = "#EA580C",
-                            DescriptionKey = "modules.restaurant.description",
-                            Icon = "utensils",
-                            IsComingSoon = true,
-                            Name = "Restaurant POS",
-                            NameKey = "modules.restaurant.name",
-                            RequiresKeys = new string[0],
-                            SortOrder = 2
                         },
                         new
                         {
@@ -631,22 +649,37 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             Color = "#0891B2",
                             DescriptionKey = "modules.laundry.description",
                             Icon = "shirt",
+                            IsAlwaysOn = false,
                             IsComingSoon = false,
                             Name = "Laundry Management",
                             NameKey = "modules.laundry.name",
-                            RequiresKeys = new string[0],
+                            RequiresKeys = new[] { "inventory-accounts" },
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Key = "retail-pos",
+                            Color = "#16A34A",
+                            DescriptionKey = "modules.retail-pos.description",
+                            Icon = "shopping-cart",
+                            IsAlwaysOn = false,
+                            IsComingSoon = true,
+                            Name = "Retail POS",
+                            NameKey = "modules.retail-pos.name",
+                            RequiresKeys = new[] { "inventory-accounts" },
                             SortOrder = 3
                         },
                         new
                         {
-                            Key = "gym",
-                            Color = "#7C3AED",
-                            DescriptionKey = "modules.gym.description",
-                            Icon = "dumbbell",
+                            Key = "restaurant",
+                            Color = "#EA580C",
+                            DescriptionKey = "modules.restaurant.description",
+                            Icon = "utensils",
+                            IsAlwaysOn = false,
                             IsComingSoon = true,
-                            Name = "Gym Management",
-                            NameKey = "modules.gym.name",
-                            RequiresKeys = new string[0],
+                            Name = "Restaurant POS",
+                            NameKey = "modules.restaurant.name",
+                            RequiresKeys = new[] { "inventory-accounts" },
                             SortOrder = 4
                         },
                         new
@@ -655,6 +688,7 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             Color = "#DB2777",
                             DescriptionKey = "modules.waiter.description",
                             Icon = "concierge-bell",
+                            IsAlwaysOn = false,
                             IsComingSoon = true,
                             Name = "Waiter Ordering App",
                             NameKey = "modules.waiter.name",
@@ -663,15 +697,29 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Key = "gym",
+                            Color = "#7C3AED",
+                            DescriptionKey = "modules.gym.description",
+                            Icon = "dumbbell",
+                            IsAlwaysOn = false,
+                            IsComingSoon = true,
+                            Name = "Gym Management",
+                            NameKey = "modules.gym.name",
+                            RequiresKeys = new[] { "inventory-accounts" },
+                            SortOrder = 6
+                        },
+                        new
+                        {
                             Key = "van-sales",
                             Color = "#059669",
                             DescriptionKey = "modules.van-sales.description",
                             Icon = "truck",
+                            IsAlwaysOn = false,
                             IsComingSoon = true,
                             Name = "Van Sales App",
                             NameKey = "modules.van-sales.name",
-                            RequiresKeys = new string[0],
-                            SortOrder = 6
+                            RequiresKeys = new[] { "inventory-accounts" },
+                            SortOrder = 7
                         },
                         new
                         {
@@ -679,11 +727,12 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                             Color = "#4F46E5",
                             DescriptionKey = "modules.crm.description",
                             Icon = "users",
+                            IsAlwaysOn = false,
                             IsComingSoon = true,
                             Name = "CRM",
                             NameKey = "modules.crm.name",
                             RequiresKeys = new string[0],
-                            SortOrder = 7
+                            SortOrder = 8
                         });
                 });
 
@@ -902,7 +951,7 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("0193f0a0-0000-7000-8000-000000000001"),
-                            AllowedModuleKeys = new[] { "laundry" },
+                            AllowedModuleKeys = new[] { "inventory-accounts", "laundry" },
                             CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Key = "trial",
@@ -914,7 +963,7 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("0193f0a0-0000-7000-8000-000000000002"),
-                            AllowedModuleKeys = new[] { "laundry" },
+                            AllowedModuleKeys = new[] { "inventory-accounts", "laundry" },
                             CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Key = "starter",
@@ -926,7 +975,7 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("0193f0a0-0000-7000-8000-000000000003"),
-                            AllowedModuleKeys = new[] { "laundry", "supermarket", "restaurant", "waiter", "gym", "van-sales", "crm" },
+                            AllowedModuleKeys = new[] { "inventory-accounts", "laundry", "retail-pos", "restaurant", "waiter", "gym", "van-sales", "crm" },
                             CreatedAt = new DateTime(2026, 12, 7, 0, 0, 0, 0, DateTimeKind.Utc),
                             IsActive = true,
                             Key = "professional",
@@ -1182,10 +1231,9 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("BusinessType")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -1212,6 +1260,10 @@ namespace PosSaas.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(5)
                         .HasColumnType("character varying(5)");
+
+                    b.Property<string>("Industry")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("LogoUrl")
                         .HasMaxLength(1024)

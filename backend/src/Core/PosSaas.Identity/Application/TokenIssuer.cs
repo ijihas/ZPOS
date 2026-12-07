@@ -15,7 +15,7 @@ public sealed class TokenIssuer(
 {
     /// <summary>Stages the refresh token in the unit of work; the caller saves. Returns the stored token too, for rotation.</summary>
     public async Task<(AuthTokensResponse Response, RefreshToken Stored)> IssueAsync(
-        User user, MembershipAccess? membership, Guid? branchId, Guid? familyId, CancellationToken ct)
+        User user, MembershipAccess? membership, Guid? branchId, Guid? familyId, bool persistent, CancellationToken ct)
     {
         var permissions = membership is null ? [] : await access.GetPermissionsAsync(membership, ct);
         var accessToken = tokens.CreateAccessToken(new TokenRequest(
@@ -31,11 +31,12 @@ public sealed class TokenIssuer(
             CompanyId = membership?.CompanyId,
             BranchId = branchId,
             ExpiresAt = clock.GetUtcNow().UtcDateTime.AddDays(options.Value.RefreshTokenDays),
+            Persistent = persistent,
         };
         db.Add(stored);
 
         return (new AuthTokensResponse(
-            accessToken.Token, accessToken.ExpiresAt, refresh, stored.ExpiresAt, user.Id, membership?.CompanyId, branchId,
+            accessToken.Token, accessToken.ExpiresAt, refresh, stored.ExpiresAt, persistent, user.Id, membership?.CompanyId, branchId,
             membership?.AllBranches ?? false, membership?.TokenBranchIds ?? [], permissions, user.IsPlatformAdmin), stored);
     }
 }

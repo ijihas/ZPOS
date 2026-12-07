@@ -21,14 +21,19 @@ internal static class TenancyEndpoints
         companies.MapGet("/mine", async (ITenantContext context, CompanyQueries queries, CancellationToken ct) =>
             TypedResults.Ok(await queries.GetMineAsync(context.UserId!.Value, ct)));
 
-        companies.MapPost("/", async (CreateCompanyRequest request, ITenantContext context, OnboardingService onboarding, CancellationToken ct) =>
-            (await onboarding.CreateCompanyAsync(request, context.UserId!.Value, ct)).ToCreated(c => $"/api/companies/{c.Id}"));
+        companies.MapPost("/", async (CreateCompanyRequest request, ITenantContext context, OnboardingService onboarding,
+            ICompanySessionIssuer sessions, CancellationToken ct) =>
+        {
+            var created = await onboarding.CreateCompanyAsync(request, context.UserId!.Value, ct);
+            if (created.IsFailure) return created.Error.ToProblem();
+            var session = await sessions.SignInToCompanyAsync(context.UserId!.Value, created.Value.Id, ct);
+            return (IResult)TypedResults.Created($"/api/companies/{created.Value.Id}", new CreateCompanyResponse(created.Value, session));
+        });
 
-        // Reference data for the onboarding form.
-        companies.MapGet("/countries", () => TypedResults.Ok(Countries.All.Select(c =>
-            new CountryResponse(c.Code, c.Name, c.Currency, c.Timezone, c.TaxMode)))).AllowAnonymous();
-        companies.MapGet("/business-types", () => TypedResults.Ok(Enum.GetValues<BusinessType>().Select(t =>
-            new BusinessTypeResponse(t, BusinessTypes.ModuleKeyFor(t), !BusinessTypes.IsAvailable(t))))).AllowAnonymous();
+        // Reference data for the sign-up and create-company forms.
+        companies.MapGet("/countries", () => TypedResults.Ok(Countries.All.Select(c => new CountryResponse(
+            c.Code, c.Name, c.Currency, c.Timezone, c.TaxMode, c.DialCode, c.PhoneDigits, c.TaxNumberLabel)))).AllowAnonymous();
+        companies.MapGet("/industries", () => TypedResults.Ok(Industries.All)).AllowAnonymous();
 
         var branches = endpoints.MapGroup("/api/branches").WithTags("Branches").RequireAuthorization(AuthPolicies.CompanySelected);
 

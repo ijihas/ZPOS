@@ -18,7 +18,12 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasIndex(e => e.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
         builder.Property(e => e.Username).HasMaxLength(32);
         builder.HasIndex(e => e.Username).IsUnique().HasFilter("\"Username\" IS NOT NULL");
+        builder.Property(e => e.BusinessName).HasMaxLength(200);
+        builder.Property(e => e.PhoneCountryCode).HasMaxLength(8);
         builder.Property(e => e.Phone).HasMaxLength(32);
+        builder.Property(e => e.WhatsAppCountryCode).HasMaxLength(8);
+        builder.Property(e => e.WhatsAppNumber).HasMaxLength(32);
+        builder.Property(e => e.ReferralCode).HasMaxLength(20);
         builder.Property(e => e.PasswordHash).HasMaxLength(512);
         builder.Property(e => e.PreferredLanguage).HasMaxLength(5).IsRequired();
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(16);

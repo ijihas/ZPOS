@@ -23,7 +23,8 @@
     <Project Path="src/Modules/PosSaas.Modules.Gym/PosSaas.Modules.Gym.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Laundry/PosSaas.Modules.Laundry.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Restaurant/PosSaas.Modules.Restaurant.csproj" />
-    <Project Path="src/Modules/PosSaas.Modules.Supermarket/PosSaas.Modules.Supermarket.csproj" />
+    <Project Path="src/Modules/PosSaas.Modules.InventoryAccounts/PosSaas.Modules.InventoryAccounts.csproj" />
+    <Project Path="src/Modules/PosSaas.Modules.RetailPos/PosSaas.Modules.RetailPos.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.VanSales/PosSaas.Modules.VanSales.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Waiter/PosSaas.Modules.Waiter.csproj" />
   </Folder>

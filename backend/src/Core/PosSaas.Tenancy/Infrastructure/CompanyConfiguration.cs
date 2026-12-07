@@ -15,7 +15,8 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
         builder.Property(e => e.Code).HasMaxLength(32).IsRequired();
         builder.HasIndex(e => e.Code).IsUnique();
-        builder.Property(e => e.BusinessType).HasConversion<string>().HasMaxLength(32);
+        builder.Property(e => e.Industry).HasMaxLength(32);
+        builder.Property(e => e.Address).HasMaxLength(500);
         builder.Property(e => e.Country).HasMaxLength(2).IsRequired();
         builder.Property(e => e.Currency).HasMaxLength(3).IsRequired();
         builder.Property(e => e.Timezone).HasMaxLength(64).IsRequired();

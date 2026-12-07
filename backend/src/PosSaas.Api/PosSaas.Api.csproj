@@ -24,7 +24,8 @@
     <ProjectReference Include="..\Core\PosSaas.Sync\PosSaas.Sync.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Reports\PosSaas.Reports.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Laundry\PosSaas.Modules.Laundry.csproj" />
-    <ProjectReference Include="..\Modules\PosSaas.Modules.Supermarket\PosSaas.Modules.Supermarket.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.InventoryAccounts\PosSaas.Modules.InventoryAccounts.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.RetailPos\PosSaas.Modules.RetailPos.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Restaurant\PosSaas.Modules.Restaurant.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Gym\PosSaas.Modules.Gym.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Waiter\PosSaas.Modules.Waiter.csproj" />

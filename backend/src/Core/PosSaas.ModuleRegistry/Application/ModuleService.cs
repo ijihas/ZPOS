@@ -17,6 +17,7 @@ public sealed record ModuleResponse(
     string Color,
     string[] RequiresKeys,
     bool IsComingSoon,
+    bool IsAlwaysOn,
     bool IncludedInPlan,
     ModuleStatus Status,
     DateTime? EnabledAt);
@@ -35,7 +36,7 @@ public sealed class ModuleService(AppDbContext db, ITenantContext context, IComp
         {
             var state = states.GetValueOrDefault(d.Key);
             return new ModuleResponse(d.Key, d.Name, d.NameKey, d.DescriptionKey, d.Icon, d.Color, d.RequiresKeys,
-                d.IsComingSoon, allowed?.Contains(d.Key) ?? true, state?.Status ?? ModuleStatus.NotEnabled, state?.EnabledAt);
+                d.IsComingSoon, d.IsAlwaysOn, d.IsAlwaysOn || (allowed?.Contains(d.Key) ?? true), state?.Status ?? ModuleStatus.NotEnabled, state?.EnabledAt);
         }).ToList();
     }
 

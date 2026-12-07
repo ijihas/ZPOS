@@ -7,11 +7,13 @@ public sealed record MyCompanyResponse(
     Guid Id,
     string Name,
     string Code,
-    BusinessType BusinessType,
+    string? Industry,
     string Country,
     string Currency,
     string Timezone,
     TaxMode TaxMode,
+    string? TaxRegistrationNo,
+    string? Address,
     CompanyStatus Status,
     string? LogoUrl,
     string DefaultLanguage,
@@ -20,16 +22,19 @@ public sealed record MyCompanyResponse(
     int ActiveUserCount,
     SubscriptionSummary? Subscription);
 
-/// <summary>Spec 4.1 onboarding. Currency, timezone and tax mode default from the country when omitted.</summary>
+/// <summary>Spec 4.1 step 5. Currency, timezone and tax mode default from the country when omitted.</summary>
 public sealed record CreateCompanyRequest(
     string Name,
-    BusinessType BusinessType,
     string Country,
     string? Currency = null,
     string? Timezone = null,
+    string? Industry = null,
     string? TaxRegistrationNo = null,
+    string? Address = null,
     string? DefaultLanguage = null);
 
-public sealed record CountryResponse(string Code, string Name, string Currency, string Timezone, TaxMode TaxMode);
+/// <summary>The new company, and a session with it selected (head office), so the client can switch to it at once.</summary>
+public sealed record CreateCompanyResponse(MyCompanyResponse Company, object Session);
 
-public sealed record BusinessTypeResponse(BusinessType Type, string? ModuleKey, bool ComingSoon);
+public sealed record CountryResponse(
+    string Code, string Name, string Currency, string Timezone, TaxMode TaxMode, string DialCode, int[] PhoneDigits, string TaxNumberLabel);
