@@ -1,0 +1,38 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+TestResults/
+*.trx
+*.coverage
+coverage*.xml
+artifacts/
+.vs/
+
+# ---- Node / Vite ----
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vite/
+
+# ---- IDEs / OS ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Secrets ----
+.env
+.env.*
+!.env.example
+appsettings.*.local.json

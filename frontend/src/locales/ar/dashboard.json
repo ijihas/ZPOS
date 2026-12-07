@@ -1,0 +1,131 @@
+{
+  "topBar": {
+    "brand": "BusinessHub SaaS",
+    "breadcrumb": "مسار التنقل",
+    "home": "الرئيسية",
+    "launcher": "مشغّل التطبيقات",
+    "search": "بحث",
+    "notifications": "الإشعارات",
+    "notificationsUnread": "الإشعارات، {{count}} غير مقروءة",
+    "help": "المساعدة",
+    "language": "اللغة",
+    "userMenu": "قائمة المستخدم",
+    "profile": "الملف الشخصي",
+    "settings": "الإعدادات",
+    "signOut": "تسجيل الخروج",
+    "clearSearch": "مسح البحث"
+  },
+  "welcome": {
+    "title": "مرحبًا بعودتك، {{name}}",
+    "subtitle": "اختر شركتك ثم اختر تطبيقًا للمتابعة.",
+    "today": "اليوم"
+  },
+  "company": {
+    "title": "اختر شركة",
+    "selectPlaceholder": "ابحث عن شركة أو اخترها...",
+    "selectLabel": "الشركة",
+    "noMatches": "لا توجد شركات مطابقة لبحثك",
+    "open": "فتح الشركة",
+    "create": "إنشاء شركة جديدة",
+    "code": "رمز الشركة: {{code}}",
+    "businessType": "نوع النشاط",
+    "plan": "الباقة",
+    "activeApps": "التطبيقات النشطة",
+    "activeUsers": "مستخدمين نشطين",
+    "emptyTitle": "لست عضوًا في أي شركة بعد",
+    "emptyBody": "أنشئ شركتك الأولى لتبدأ باستخدام تطبيقات BusinessHub.",
+    "openedLog": "جارٍ فتح الشركة"
+  },
+  "businessTypes": {
+    "Retail": "تجزئة",
+    "RetailAndDistribution": "تجزئة وتوزيع",
+    "Restaurant": "مطعم",
+    "Laundry": "مغسلة",
+    "Gym": "نادٍ رياضي",
+    "Other": "أخرى"
+  },
+  "plans": {
+    "Free": "مجانية",
+    "Basic": "أساسية",
+    "Professional": "احترافية",
+    "Enterprise": "للمؤسسات"
+  },
+  "status": {
+    "Active": "نشط",
+    "Suspended": "موقوف",
+    "NotEnabled": "غير مفعّل",
+    "Disabled": "معطّل"
+  },
+  "apps": {
+    "title": "التطبيقات",
+    "forCompany": "لشركة {{name}}",
+    "summary_zero": "لا توجد تطبيقات نشطة",
+    "summary_one": "تطبيق نشط واحد",
+    "summary_two": "تطبيقان نشطان",
+    "summary_few": "{{count}} تطبيقات نشطة",
+    "summary_many": "{{count}} تطبيقًا نشطًا",
+    "summary_other": "{{count}} تطبيق نشط",
+    "noneEnabled": "لا توجد تطبيقات مفعّلة لهذه الشركة.",
+    "searchPlaceholder": "ابحث في التطبيقات...",
+    "searchResults_zero": "لا توجد تطبيقات تطابق «{{query}}»",
+    "searchResults_one": "تطبيق واحد يطابق «{{query}}»",
+    "searchResults_two": "تطبيقان يطابقان «{{query}}»",
+    "searchResults_few": "{{count}} تطبيقات تطابق «{{query}}»",
+    "searchResults_many": "{{count}} تطبيقًا يطابق «{{query}}»",
+    "searchResults_other": "{{count}} تطبيق يطابق «{{query}}»",
+    "noMatches": "لا توجد تطبيقات تطابق «{{query}}»",
+    "clearSearch": "مسح البحث",
+    "open": "فتح التطبيق",
+    "supermarket": {
+      "name": "نقاط بيع السوبرماركت",
+      "description": "الدفع والمنتجات وعمليات التجزئة"
+    },
+    "restaurant": {
+      "name": "نقاط بيع المطاعم",
+      "description": "الطاولات والطلبات وعمليات المطبخ"
+    },
+    "laundry": {
+      "name": "إدارة المغاسل",
+      "description": "الطلبات وتتبع الملابس والتوصيل"
+    },
+    "gym": {
+      "name": "إدارة النوادي الرياضية",
+      "description": "الأعضاء والحصص والاشتراكات"
+    },
+    "waiter": {
+      "name": "تطبيق طلبات النُدُل",
+      "description": "طلبات سريعة من الطاولة لفريقك"
+    },
+    "van-sales": {
+      "name": "تطبيق مبيعات السيارات",
+      "description": "مبيعات المسارات والتحصيل والمخزون"
+    },
+    "crm": {
+      "name": "إدارة علاقات العملاء",
+      "description": "العملاء المحتملون وجهات الاتصال ومسارات المبيعات"
+    }
+  },
+  "create": {
+    "title": "إنشاء شركة جديدة",
+    "body": "أدخل اسم الشركة واختر التطبيقات التي ستستخدمها. تُفعَّل فور إنشاء الشركة.",
+    "nameLabel": "اسم الشركة",
+    "namePlaceholder": "مثال: نادي آيرون للياقة",
+    "nameRequired": "أدخل اسم الشركة.",
+    "appsLabel": "التطبيقات",
+    "appsHint": "اختر تطبيقًا واحدًا أو أكثر.",
+    "appsRequired": "اختر تطبيقًا واحدًا على الأقل.",
+    "includes": "يشمل {{name}}",
+    "cancel": "إلغاء",
+    "submit": "إنشاء الشركة",
+    "creating": "جارٍ الإنشاء…",
+    "failed": "تعذّر إنشاء الشركة. حاول مرة أخرى."
+  },
+  "appPage": {
+    "back": "العودة إلى مشغّل التطبيقات",
+    "comingSoon": "شاشات هذا التطبيق قادمة قريبًا."
+  },
+  "common": {
+    "close": "إغلاق",
+    "ok": "حسنًا"
+  }
+}

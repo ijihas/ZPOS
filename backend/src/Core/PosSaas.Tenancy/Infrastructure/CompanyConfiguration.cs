@@ -1,0 +1,24 @@
+// EF Core mapping for Company (global table, not company-filtered).
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PosSaas.Infrastructure.Persistence.Configurations;
+using PosSaas.Tenancy.Domain;
+
+namespace PosSaas.Tenancy.Infrastructure;
+
+internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
+{
+    public void Configure(EntityTypeBuilder<Company> builder)
+    {
+        builder.ToTable("companies", "tenancy");
+        builder.ConfigureEntity();
+        builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.Code).HasMaxLength(32).IsRequired();
+        builder.HasIndex(e => e.Code).IsUnique();
+        builder.Property(e => e.BusinessType).HasConversion<string>().HasMaxLength(32);
+        builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(e => e.Plan).HasConversion<string>().HasMaxLength(16);
+        builder.Property(e => e.LogoUrl).HasMaxLength(1024);
+        builder.Property(e => e.DefaultLanguage).HasMaxLength(5).IsRequired();
+    }
+}

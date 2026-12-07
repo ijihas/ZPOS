@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Stub application module "waiter" (Coming soon, spec section 7). Built out in a later phase. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

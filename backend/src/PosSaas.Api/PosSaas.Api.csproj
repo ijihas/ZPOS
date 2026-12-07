@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The only startup project: hosts every module, SignalR and the background workers. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
+    <ProjectReference Include="..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Identity\PosSaas.Identity.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.ModuleRegistry\PosSaas.ModuleRegistry.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Catalog\PosSaas.Catalog.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Customers\PosSaas.Customers.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Orders\PosSaas.Orders.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Sync\PosSaas.Sync.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Reports\PosSaas.Reports.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Laundry\PosSaas.Modules.Laundry.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Supermarket\PosSaas.Modules.Supermarket.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Restaurant\PosSaas.Modules.Restaurant.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Gym\PosSaas.Modules.Gym.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Waiter\PosSaas.Modules.Waiter.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.VanSales\PosSaas.Modules.VanSales.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.Crm\PosSaas.Modules.Crm.csproj" />
+    <ProjectReference Include="..\Integrations\PosSaas.Integrations.ZohoCrm\PosSaas.Integrations.ZohoCrm.csproj" />
+  </ItemGroup>
+
+</Project>

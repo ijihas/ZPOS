@@ -1,0 +1,123 @@
+{
+  "topBar": {
+    "brand": "BusinessHub SaaS",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "launcher": "Application Launcher",
+    "search": "Search",
+    "notifications": "Notifications",
+    "notificationsUnread": "Notifications, {{count}} unread",
+    "help": "Help",
+    "language": "Language",
+    "userMenu": "User menu",
+    "profile": "Profile",
+    "settings": "Settings",
+    "signOut": "Sign out",
+    "clearSearch": "Clear search"
+  },
+  "welcome": {
+    "title": "Welcome back, {{name}}",
+    "subtitle": "Select your company and choose an application to continue.",
+    "today": "Today"
+  },
+  "company": {
+    "title": "Choose a Company",
+    "selectPlaceholder": "Search or select a company...",
+    "selectLabel": "Company",
+    "noMatches": "No companies match your search",
+    "open": "Open Company",
+    "create": "Create New Company",
+    "code": "Company code: {{code}}",
+    "businessType": "Business type",
+    "plan": "Plan",
+    "activeApps": "Active applications",
+    "activeUsers": "active users",
+    "emptyTitle": "You don't belong to any company yet",
+    "emptyBody": "Create your first company to start using BusinessHub applications.",
+    "openedLog": "Opening company"
+  },
+  "businessTypes": {
+    "Retail": "Retail",
+    "RetailAndDistribution": "Retail and Distribution",
+    "Restaurant": "Restaurant",
+    "Laundry": "Laundry",
+    "Gym": "Gym",
+    "Other": "Other"
+  },
+  "plans": {
+    "Free": "Free",
+    "Basic": "Basic",
+    "Professional": "Professional",
+    "Enterprise": "Enterprise"
+  },
+  "status": {
+    "Active": "Active",
+    "Suspended": "Suspended",
+    "NotEnabled": "Not enabled",
+    "Disabled": "Disabled"
+  },
+  "apps": {
+    "title": "Applications",
+    "forCompany": "For {{name}}",
+    "summary_one": "{{count}} active application",
+    "summary_other": "{{count}} active applications",
+    "noneEnabled": "No applications are enabled for this company.",
+    "searchPlaceholder": "Search applications...",
+    "searchResults_one": "{{count}} application matches “{{query}}”",
+    "searchResults_other": "{{count}} applications match “{{query}}”",
+    "noMatches": "No applications match “{{query}}”",
+    "clearSearch": "Clear search",
+    "open": "Open application",
+    "supermarket": {
+      "name": "Supermarket POS",
+      "description": "Checkout, products and retail operations"
+    },
+    "restaurant": {
+      "name": "Restaurant POS",
+      "description": "Tables, orders and kitchen operations"
+    },
+    "laundry": {
+      "name": "Laundry Management",
+      "description": "Orders, garment tracking and delivery"
+    },
+    "gym": {
+      "name": "Gym Management",
+      "description": "Members, classes and subscriptions"
+    },
+    "waiter": {
+      "name": "Waiter Ordering App",
+      "description": "Fast table-side ordering for your team"
+    },
+    "van-sales": {
+      "name": "Van Sales App",
+      "description": "Route sales, collections and stock"
+    },
+    "crm": {
+      "name": "CRM",
+      "description": "Leads, contacts and sales pipelines"
+    }
+  },
+  "create": {
+    "title": "Create a new company",
+    "body": "Name the company and choose the applications it will use. They are enabled as soon as the company is created.",
+    "nameLabel": "Company name",
+    "namePlaceholder": "e.g. Iron Fitness Club",
+    "nameRequired": "Enter a company name.",
+    "appsLabel": "Applications",
+    "appsHint": "Choose one or more.",
+    "appsRequired": "Choose at least one application.",
+    "includes": "Includes {{name}}",
+    "cancel": "Cancel",
+    "submit": "Create company",
+    "creating": "Creating…",
+    "failed": "Could not create the company. Please try again."
+  },
+  "appPage": {
+    "back": "Back to Application Launcher",
+    "comingSoon": "This application's screens are coming soon."
+  },
+  "common": {
+    "close": "Close",
+    "ok": "OK"
+  }
+}
