@@ -36,4 +36,17 @@ public static class AuditActions
     public const string BranchUpdated = "branch.updated";
     public const string BranchDeleted = "branch.deleted";
     public const string HeadOfficeChanged = "branch.head_office_changed";
+    public const string CompanyProfileUpdated = "company.profile_updated";
+    public const string CompanyLogoChanged = "company.logo_changed";
+    public const string TaxSettingsChanged = "settings.tax_changed";
+    public const string ReceiptSettingsChanged = "settings.receipt_changed";
+    public const string NumberingChanged = "settings.numbering_changed";
+    public const string PaymentMethodCreated = "payment_method.created";
+    public const string PaymentMethodUpdated = "payment_method.updated";
+    public const string PaymentMethodDeleted = "payment_method.deleted";
+    public const string RoleDiscountChanged = "role.max_discount_changed";
+    public const string CustomerCreated = "customer.created";
+    public const string CustomerUpdated = "customer.updated";
+    public const string CustomerDeleted = "customer.deleted";
+    public const string CustomerCreditLimitChanged = "customer.credit_limit_changed";
 }

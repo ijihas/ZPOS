@@ -44,7 +44,8 @@ public sealed record AuthTokensResponse(
     bool IsPlatformAdmin);
 
 public sealed record MeCompany(
-    Guid Id, string Name, string Code, string Role, Guid? BranchId, bool AllBranches, IReadOnlyList<Guid> BranchIds, IReadOnlyList<string> Permissions);
+    Guid Id, string Name, string Code, string Role, Guid? BranchId, bool AllBranches, IReadOnlyList<Guid> BranchIds, IReadOnlyList<string> Permissions,
+    decimal MaxDiscountPercent);
 
 /// <summary>FullName is the display name (the business name for an account that signed up; the person's name for staff).</summary>
 public sealed record MeResponse(

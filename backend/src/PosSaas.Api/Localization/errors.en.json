@@ -72,5 +72,25 @@
   "module.not_in_plan": "This application is not included in your plan.",
   "module.requires": "Enable the required application first.",
   "module.required_by": "Another active application depends on this one.",
-  "module.always_on": "This application is always on and cannot be disabled."
+  "module.always_on": "This application is always on and cannot be disabled.",
+
+  "validation.must_be_positive": "Must be greater than zero.",
+  "validation.must_not_be_negative": "Cannot be negative.",
+  "validation.discount_too_large": "The discount is larger than the amount.",
+  "validation.tax_number": "Enter a valid tax number (GSTIN in India, 15-digit TRN in the GCC).",
+  "validation.tax_rate": "Choose one of the tax rates for your country.",
+  "validation.logo_format": "Upload a PNG, JPEG or WebP image.",
+  "validation.logo_too_large": "The logo must be 512 KB or smaller.",
+  "validation.prefix": "Use 1–10 letters or digits.",
+  "validation.percent": "Enter a percentage from 0 to 100.",
+  "validation.too_many": "Too many entries.",
+  "payment_method.not_found": "Payment method not found.",
+  "payment_method.name_taken": "Another payment method already has this name.",
+  "payment_method.built_in": "Cash and Credit are built in. Switch them off instead of deleting them.",
+  "payment_method.last_active": "At least one payment method must stay active.",
+  "numbering.unknown_type": "Unknown document type.",
+  "customer.not_found": "Customer not found.",
+  "customer.phone_taken": "Another customer already has this phone number.",
+  "customer.has_balance": "This customer has an outstanding or advance balance and cannot be deleted.",
+  "customer.credit_limit_exceeded": "This would take the customer over their credit limit."
 }

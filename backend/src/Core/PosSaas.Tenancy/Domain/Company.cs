@@ -22,8 +22,16 @@ public sealed class Company : Entity
     /// <summary>IANA time zone, e.g. "Asia/Kolkata".</summary>
     public string Timezone { get; set; } = string.Empty;
 
+    /// <summary>GSTIN (India) or TRN (GCC), printed on invoices.</summary>
     public string? TaxRegistrationNo { get; set; }
+
     public string? Address { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+
+    /// <summary>India only: two-digit GST state code (place of supply for CGST/SGST vs IGST). Spec 5.2.</summary>
+    public string? StateCode { get; set; }
+
     public TaxMode TaxMode { get; set; }
     public string? LogoUrl { get; set; }
 

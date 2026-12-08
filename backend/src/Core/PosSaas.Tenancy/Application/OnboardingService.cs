@@ -1,9 +1,10 @@
 // Spec 4.1 step 5: creates a company with its head office, system roles, Owner membership, the always-on apps
-// (Inventory & Accounts) and a 14-day trial, then signs the creator into it.
+// (Inventory & Accounts), a 14-day trial, default settings (tax, receipt, financial year) and payment methods.
 using Microsoft.EntityFrameworkCore;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Auditing;
+using PosSaas.Tax;
 using PosSaas.Tenancy.Domain;
 
 namespace PosSaas.Tenancy.Application;
@@ -37,14 +38,19 @@ public sealed class OnboardingService(
             Currency = (Blank(request.Currency) ?? country.Currency).ToUpperInvariant(),
             Timezone = Blank(request.Timezone) ?? country.Timezone,
             TaxMode = country.TaxMode,
-            TaxRegistrationNo = Blank(request.TaxRegistrationNo),
+            TaxRegistrationNo = Blank(request.TaxRegistrationNo)?.ToUpperInvariant(),
             Address = Blank(request.Address),
             DefaultLanguage = request.DefaultLanguage ?? Languages.English,
             CreatedByUserId = userId,
         };
 
+        // India: the GSTIN's first two digits are the company's state (place of supply for GST).
+        company.StateCode = company.Country == "IN" ? TaxNumbers.StateOfGstin(company.TaxRegistrationNo) : null;
+
         db.Add(company);
         db.Add(new Branch { TenantId = company.Id, Name = HeadOfficeName, Code = "BR1", IsHeadOffice = true });
+        db.Add(CompanyDefaults.Settings(company));
+        db.AddRange(CompanyDefaults.PaymentMethods(company));
         memberships.StageCompanyAccess(company.Id, userId);
         modules.StageDefaultApps(company.Id);
         subscriptions.StageTrial(company.Id);

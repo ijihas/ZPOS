@@ -65,6 +65,7 @@ internal sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.ToTable("roles", "identity");
         builder.ConfigureBase();
         builder.Property(e => e.Name).HasMaxLength(100).IsRequired();
+        builder.Property(e => e.MaxDiscountPercent).HasPrecision(5, 2);
         builder.Property(e => e.SystemRole).HasConversion<string>().HasMaxLength(16);
         builder.HasIndex(e => new { e.TenantId, e.Name }).IsUnique().HasFilter("NOT \"IsDeleted\"");
         builder.Ignore(e => e.IsSystem);

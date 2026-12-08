@@ -1,8 +1,9 @@
-// Module entry point: registers "customers" services, entity configurations and endpoints.
+// Module entry point: customers (spec 5.4) with search, addresses, tags, tax numbers and the credit (khata) port.
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
+using PosSaas.Customers.Application;
 using PosSaas.Customers.Endpoints;
 using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Permissions;
@@ -19,6 +20,8 @@ public sealed class CustomersModule : IModule
     {
         services.AddEntityConfigurationsFrom(typeof(CustomersModule).Assembly);
         services.AddPermissions(CustomersPermissions.Definitions);
+        services.AddScoped<CustomerService>();
+        services.AddScoped<ICustomerLedger, CustomerLedger>();
     }
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapCustomersEndpoints();

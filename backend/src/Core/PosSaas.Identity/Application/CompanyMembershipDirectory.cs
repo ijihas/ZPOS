@@ -33,7 +33,7 @@ internal sealed class CompanyMembershipDirectory(AppDbContext db, PermissionCata
         Role? owner = null;
         foreach (var systemRole in Enum.GetValues<SystemRole>())
         {
-            var role = new Role { TenantId = companyId, Name = systemRole.ToString(), SystemRole = systemRole };
+            var role = new Role { TenantId = companyId, Name = systemRole.ToString(), SystemRole = systemRole, MaxDiscountPercent = Role.DefaultMaxDiscount(systemRole) };
             db.Add(role);
             db.AddRange(catalog.DefaultsFor(systemRole).Select(p => new RolePermission { TenantId = companyId, RoleId = role.Id, Permission = p }));
             if (systemRole == SystemRole.Owner) owner = role;

@@ -258,7 +258,7 @@ public sealed class AuthService(
         {
             var c = await db.Set<Company>().FirstAsync(x => x.Id == context.TenantId, ct);
             company = new MeCompany(c.Id, c.Name, c.Code, membership.RoleName, context.BranchId, membership.AllBranches,
-                membership.BranchIds, await access.GetPermissionsAsync(membership, ct));
+                membership.BranchIds, await access.GetPermissionsAsync(membership, ct), membership.MaxDiscountPercent);
         }
 
         var companyCount = await db.Set<UserCompanyMembership>().CountAsync(m => m.UserId == user.Id && m.IsActive, ct);

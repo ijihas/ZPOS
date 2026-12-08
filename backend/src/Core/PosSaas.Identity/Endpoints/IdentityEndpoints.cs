@@ -75,6 +75,9 @@ internal static class IdentityEndpoints
         roles.MapPut("/{id:guid}/permissions", async (Guid id, UpdateRolePermissionsRequest request, RoleService service, CancellationToken ct) =>
                 (await service.UpdatePermissionsAsync(id, request, ct)).ToHttp())
             .RequirePermission(IdentityPermissions.RolesManage);
+        roles.MapPut("/{id:guid}/discount", async (Guid id, UpdateRoleDiscountRequest request, RoleService service, CancellationToken ct) =>
+                (await service.UpdateDiscountAsync(id, request, ct)).ToHttp())
+            .RequirePermission(IdentityPermissions.RolesManage);
 
         return endpoints;
     }

@@ -12,6 +12,7 @@
     <Project Path="src/Core/PosSaas.Orders/PosSaas.Orders.csproj" />
     <Project Path="src/Core/PosSaas.Reports/PosSaas.Reports.csproj" />
     <Project Path="src/Core/PosSaas.Subscriptions/PosSaas.Subscriptions.csproj" />
+    <Project Path="src/Core/PosSaas.Tax/PosSaas.Tax.csproj" />
     <Project Path="src/Core/PosSaas.Sync/PosSaas.Sync.csproj" />
     <Project Path="src/Core/PosSaas.Tenancy/PosSaas.Tenancy.csproj" />
   </Folder>

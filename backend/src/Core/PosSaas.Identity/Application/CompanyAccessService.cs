@@ -15,7 +15,8 @@ public sealed record MembershipAccess(
     string RoleName,
     bool IsOwner,
     bool AllBranches,
-    IReadOnlyList<Guid> BranchIds)
+    IReadOnlyList<Guid> BranchIds,
+    decimal MaxDiscountPercent = 0m)
 {
     public IReadOnlyList<Guid> TokenBranchIds => AllBranches ? [] : BranchIds;
 }
@@ -31,7 +32,7 @@ public sealed class CompanyAccessService(AppDbContext db)
                          join r in db.Set<Role>().IgnoreQueryFilters() on m.RoleId equals r.Id
                          where m.UserId == userId && m.CompanyId == companyId && m.IsActive
                                && c.Status == CompanyStatus.Active && u.Status == UserStatus.Active
-                         select new { m.Id, m.RoleId, r.Name, r.SystemRole, m.AllBranches }).FirstOrDefaultAsync(ct);
+                         select new { m.Id, m.RoleId, r.Name, r.SystemRole, r.MaxDiscountPercent, m.AllBranches }).FirstOrDefaultAsync(ct);
         if (row is null) return null;
 
         var branchIds = row.AllBranches
@@ -41,8 +42,9 @@ public sealed class CompanyAccessService(AppDbContext db)
                      where a.MembershipId == row.Id && !a.IsDeleted
                      select b.Id).ToListAsync(ct);
 
-        return new MembershipAccess(row.Id, userId, companyId, row.RoleId, row.Name,
-            row.SystemRole == PosSaas.SharedKernel.Permissions.SystemRole.Owner, row.AllBranches, branchIds);
+        var isOwner = row.SystemRole == PosSaas.SharedKernel.Permissions.SystemRole.Owner;
+        return new MembershipAccess(row.Id, userId, companyId, row.RoleId, row.Name, isOwner, row.AllBranches, branchIds,
+            isOwner ? 100m : row.MaxDiscountPercent);
     }
 
     public async Task<IReadOnlyList<string>> GetPermissionsAsync(MembershipAccess access, CancellationToken ct = default) =>

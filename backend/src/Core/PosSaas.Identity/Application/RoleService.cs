@@ -8,11 +8,14 @@ using PosSaas.SharedKernel.Permissions;
 
 namespace PosSaas.Identity.Application;
 
-public sealed record RoleResponse(Guid Id, string Name, SystemRole? SystemRole, bool IsOwner, IReadOnlyList<string> Permissions, int MemberCount);
+public sealed record RoleResponse(Guid Id, string Name, SystemRole? SystemRole, bool IsOwner, IReadOnlyList<string> Permissions, int MemberCount,
+    decimal MaxDiscountPercent);
 
 public sealed record PermissionResponse(string Key, string Group, bool OwnerOnly);
 
 public sealed record UpdateRolePermissionsRequest(IReadOnlyList<string> Permissions);
+
+public sealed record UpdateRoleDiscountRequest(decimal MaxDiscountPercent);
 
 public sealed class RoleService(AppDbContext db, PermissionCatalog catalog, IAuditLog audit)
 {
@@ -36,7 +39,8 @@ public sealed class RoleService(AppDbContext db, PermissionCatalog catalog, IAud
 
         return roles
             .OrderBy(r => r.SystemRole ?? (SystemRole)int.MaxValue).ThenBy(r => r.Name)
-            .Select(r => new RoleResponse(r.Id, r.Name, r.SystemRole, r.IsOwner, permissions[r.Id].Order().ToList(), members.GetValueOrDefault(r.Id)))
+            .Select(r => new RoleResponse(r.Id, r.Name, r.SystemRole, r.IsOwner, permissions[r.Id].Order().ToList(), members.GetValueOrDefault(r.Id),
+                r.IsOwner ? 100m : r.MaxDiscountPercent))
             .ToList();
     }
 
@@ -60,6 +64,21 @@ public sealed class RoleService(AppDbContext db, PermissionCatalog catalog, IAud
         foreach (var key in wanted.Where(k => existing.All(p => p.Permission != k))) db.Add(new RolePermission { RoleId = roleId, Permission = key });
 
         audit.Record(AuditActions.RolePermissionsChanged, nameof(Role), role.Id, new { role = role.Name, before, after = wanted.Order() });
+        await db.SaveChangesAsync(ct);
+        return (await ListAsync(ct)).Single(r => r.Id == roleId);
+    }
+
+    /// <summary>Spec 5.6: the largest discount (percent) the role may give. The Owner's limit is fixed at 100.</summary>
+    public async Task<Result<RoleResponse>> UpdateDiscountAsync(Guid roleId, UpdateRoleDiscountRequest request, CancellationToken ct)
+    {
+        if (await db.Set<Role>().FirstOrDefaultAsync(r => r.Id == roleId, ct) is not { } role) return NotFound;
+        if (role.IsOwner) return OwnerLocked;
+        if (request.MaxDiscountPercent is < 0 or > 100 || decimal.Round(request.MaxDiscountPercent, 2) != request.MaxDiscountPercent)
+            return new ValidationErrors().Add("maxDiscountPercent", "validation.percent").ToError()!;
+
+        var before = role.MaxDiscountPercent;
+        role.MaxDiscountPercent = request.MaxDiscountPercent;
+        audit.Record(AuditActions.RoleDiscountChanged, nameof(Role), role.Id, new { role = role.Name, before, after = role.MaxDiscountPercent });
         await db.SaveChangesAsync(ct);
         return (await ListAsync(ct)).Single(r => r.Id == roleId);
     }
