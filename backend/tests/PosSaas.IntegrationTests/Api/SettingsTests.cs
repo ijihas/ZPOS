@@ -91,7 +91,7 @@ public class SettingsTests(ApiFixture fixture)
 
         var none = await _api.PutJsonAsync("/api/settings/tax", new { taxMode = "None", pricesIncludeTax = true, defaultTaxRate = 18 }, owner.Token);
         Assert.Equal(0m, none.GetProperty("defaultTaxRate").GetDecimal());
-        Assert.Empty(none.GetProperty("allowedRates").EnumerateArray());
+        Assert.Equal(5, none.GetProperty("allowedRates").GetArrayLength()); // still offered for when the company registers
     }
 
     [Fact]

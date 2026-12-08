@@ -1,12 +1,16 @@
 // What the shell shows: settings sections and core links, each with the permission(s) that unlock it.
 // Module links come from the company's active modules (see AppShell).
-import { BarChart3, Building2, CreditCard, LayoutGrid, MapPin, Settings, ShieldCheck, Users, UsersRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, Building2, CreditCard, Hash, LayoutGrid, MapPin, Percent, ReceiptText, Settings, ShieldCheck, Users, UsersRound, Wallet, type LucideIcon } from 'lucide-react'
 import { hasPermission, type Session } from '@/shared/api/session'
 
 export type NavItem = { key: string; to: string; Icon: LucideIcon; anyOf: string[] }
 
 export const settingsSections: NavItem[] = [
   { key: 'company', to: '/settings/company', Icon: Building2, anyOf: ['settings.company.manage'] },
+  { key: 'tax', to: '/settings/tax', Icon: Percent, anyOf: ['settings.company.manage'] },
+  { key: 'receipt', to: '/settings/receipt', Icon: ReceiptText, anyOf: ['settings.company.manage'] },
+  { key: 'numbering', to: '/settings/numbering', Icon: Hash, anyOf: ['settings.company.manage'] },
+  { key: 'payments', to: '/settings/payments', Icon: Wallet, anyOf: ['settings.company.manage'] },
   { key: 'branches', to: '/settings/branches', Icon: MapPin, anyOf: ['branches.manage'] },
   { key: 'staff', to: '/settings/staff', Icon: UsersRound, anyOf: ['users.manage'] },
   { key: 'roles', to: '/settings/roles', Icon: ShieldCheck, anyOf: ['roles.manage'] },
@@ -14,7 +18,7 @@ export const settingsSections: NavItem[] = [
   { key: 'subscription', to: '/settings/subscription', Icon: CreditCard, anyOf: ['billing.manage'] },
 ]
 
-/** Core pages; their screens arrive in later phases (customers: 3, reports: 7). */
+/** Core pages (customers since Phase 3; reports arrive in a later phase). */
 export const coreLinks: NavItem[] = [
   { key: 'customers', to: '/customers', Icon: Users, anyOf: ['customers.view'] },
   { key: 'reports', to: '/reports', Icon: BarChart3, anyOf: ['reports.view', 'reports.view_own'] },

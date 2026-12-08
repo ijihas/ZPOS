@@ -21,7 +21,7 @@ export default function SettingsLayout() {
   return (
     <div>
       <h1 className="text-lg font-bold text-ink">{t('title')}</h1>
-      <nav aria-label={t('sections')} className="mt-3 mb-6 flex gap-1 overflow-x-auto rounded-xl bg-gray-100/80 p-1">
+      <nav aria-label={t('sections')} className="mt-3 mb-6 flex gap-1 overflow-x-auto rounded-xl bg-gray-100/80 p-1 [scrollbar-width:none] lg:flex-wrap lg:overflow-visible">
         {sections.map(({ key, to, Icon }) => (
           <NavLink key={key} to={to} className={tabClass}>
             <Icon size={15} strokeWidth={1.75} aria-hidden="true" />

@@ -23,7 +23,10 @@
     "passwordSpecial": "Add a special character.",
     "passwordMismatch": "The passwords do not match.",
     "phone": "Enter a valid phone number for the selected country.",
-    "referralCode": "Use 4–20 letters or digits."
+    "referralCode": "Use 4–20 letters or digits.",
+    "percent": "Enter a percentage from 0 to 100.",
+    "invalidAmount": "Enter an amount of 0 or more, with at most 2 decimals.",
+    "customerPhone": "Enter 6–15 digits, with + and the country code for a foreign number."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

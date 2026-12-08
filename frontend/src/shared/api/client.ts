@@ -91,7 +91,8 @@ async function send(path: string, init: RequestOptions, session: Session | null)
   const headers = new Headers(init.headers)
   headers.set('Accept-Language', i18n.language)
   if (session && !init.anonymous) headers.set('Authorization', `Bearer ${session.accessToken}`)
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  // JSON unless the body is a form (multipart): the browser then sets the type with its boundary.
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   return fetch(`/api${path}`, { ...init, headers })
 }
 
@@ -122,4 +123,10 @@ export const api = {
   post: <T>(path: string, data?: unknown, options?: RequestOptions) => apiFetch<T>(path, { ...options, method: 'POST', body: json(data) }),
   put: <T>(path: string, data?: unknown) => apiFetch<T>(path, { method: 'PUT', body: json(data) }),
   delete: <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' }),
+  /** multipart/form-data POST with one file under `field` (e.g. a logo). */
+  upload: <T>(path: string, file: File, field = 'file') => {
+    const form = new FormData()
+    form.append(field, file)
+    return apiFetch<T>(path, { method: 'POST', body: form })
+  },
 }

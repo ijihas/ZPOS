@@ -24,7 +24,7 @@ public sealed record TaxSettingsResponse(
     TaxMode RegisteredTaxMode,
     bool PricesIncludeTax,
     decimal DefaultTaxRate,
-    // GST slabs (India) or the country's VAT rate and 0 (GCC); empty without tax.
+    // Rates offered when registered: GST slabs (India) or the country's VAT rate and 0 (GCC), whatever the current mode.
     decimal[] AllowedRates,
     string? StateCode,
     string? TaxRegistrationNo,
@@ -216,7 +216,7 @@ public sealed class CompanySettingsService(AppDbContext db, ITenantContext conte
         c.DefaultLanguage, c.Address, c.Phone, c.Email, c.TaxRegistrationNo, c.StateCode, c.LogoUrl);
 
     private static TaxSettingsResponse ToTax(Company c, CompanySettings s) => new(c.TaxMode, CompanyDefaults.RegisteredTaxMode(c.Country),
-        s.PricesIncludeTax, s.DefaultTaxRate, AllowedRates(c.TaxMode, c.Country), c.StateCode, c.TaxRegistrationNo,
+        s.PricesIncludeTax, s.DefaultTaxRate, AllowedRates(CompanyDefaults.RegisteredTaxMode(c.Country), c.Country), c.StateCode, c.TaxRegistrationNo,
         Countries.Find(c.Country)?.TaxNumberLabel ?? "TRN");
 
     private static ReceiptSettingsResponse ToReceipt(CompanySettings s) =>

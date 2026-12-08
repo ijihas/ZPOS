@@ -53,7 +53,16 @@ export type UpdateStaff = { roleId: string; allBranches: boolean; branchIds: str
 
 export type SystemRole = 'Owner' | 'Manager' | 'Cashier' | 'Waiter' | 'Staff'
 
-export type Role = { id: string; name: string; systemRole: SystemRole | null; isOwner: boolean; permissions: string[]; memberCount: number }
+export type Role = {
+  id: string
+  name: string
+  systemRole: SystemRole | null
+  isOwner: boolean
+  permissions: string[]
+  memberCount: number
+  /** Largest discount (percent) the role may give; the Owner is always 100. */
+  maxDiscountPercent: number
+}
 
 export type PermissionInfo = { key: string; group: string; ownerOnly: boolean }
 

@@ -12,6 +12,8 @@ namespace PosSaas.Tenancy.Application;
 
 public sealed record NumberingRuleResponse(
     string DocumentType, string Prefix, int Padding, bool IncludeBranchCode, bool IncludeFinancialYear, int FinancialYearStartMonth,
+    // Today's financial-year label ("2627" or "2026") and the head office's code, to build examples.
+    string CurrentFinancialYear, string HeadOfficeCode,
     // What the next number looks like at the head office today, e.g. "LD-BR1-2627-000001".
     string Example);
 
@@ -129,6 +131,6 @@ public sealed class NumberingService(AppDbContext db, ITenantContext context, Do
         rules.GetValueOrDefault(type.Key) ?? new NumberingRule { DocumentType = type.Key, Prefix = type.DefaultPrefix };
 
     private static NumberingRuleResponse ToResponse(NumberingRule r, CompanySettings s, string branchCode, string year) => new(
-        r.DocumentType, r.Prefix, r.Padding, r.IncludeBranchCode, r.IncludeFinancialYear, s.FinancialYearStartMonth,
+        r.DocumentType, r.Prefix, r.Padding, r.IncludeBranchCode, r.IncludeFinancialYear, s.FinancialYearStartMonth, year, branchCode,
         NumberFormat.Format(r.Prefix, r.IncludeBranchCode ? branchCode : null, r.IncludeFinancialYear ? year : null, 1, r.Padding));
 }

@@ -1,9 +1,10 @@
-// Roles & permissions: pick a role, tick its permissions (grouped by area), save. The Owner role always has
-// everything and is read-only; owner-only permissions (billing, delete company) cannot be given to others.
+// Roles & permissions: pick a role, set its largest allowed discount (spec 5.6), tick its permissions (grouped by area),
+// save. The Owner role always has everything (and 100 %) and is read-only; owner-only permissions cannot be given away.
 import { Lock, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { usePermissionCatalogue, useRoles, useUpdateRolePermissions, type Role } from '@/core/settings/api'
+import { useUpdateRoleDiscount } from '@/core/settings/companySettingsApi'
 import { errorMessage } from '@/shared/forms'
 import { Button, Checkbox, EmptyState, PageHeader, Skeleton, Spinner, useToast } from '@/shared/ui'
 
@@ -39,9 +40,83 @@ export default function RolesPage() {
           ))}
         </div>
 
-        {selected ? <PermissionEditor key={selected.id} role={selected} /> : !roles.isPending && <EmptyState icon={ShieldCheck} title={t('roles.empty')} />}
+        {selected ? (
+          <div className="space-y-4">
+            <DiscountLimit key={`${selected.id}-${selected.maxDiscountPercent}`} role={selected} />
+            <PermissionEditor key={selected.id} role={selected} />
+          </div>
+        ) : (
+          !roles.isPending && <EmptyState icon={ShieldCheck} title={t('roles.empty')} />
+        )}
       </div>
     </section>
+  )
+}
+
+/** Largest line or bill discount users with this role may give, in percent (0–100). */
+function DiscountLimit({ role }: { role: Role }) {
+  const { t } = useTranslation('settings')
+  const toast = useToast()
+  const update = useUpdateRoleDiscount()
+  const [value, setValue] = useState(String(role.maxDiscountPercent))
+  const parsed = Number(value)
+  const valid = value.trim() !== '' && Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 && Math.round(parsed * 100) === parsed * 100
+  const dirty = valid && parsed !== role.maxDiscountPercent
+  const name = t(`roles.${role.name}`, { ns: 'dashboard', defaultValue: role.name })
+
+  const save = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!dirty) return
+    update.mutate(
+      { roleId: role.id, maxDiscountPercent: parsed },
+      { onSuccess: () => toast.success(t('roles.discountSaved', { name })), onError: (error) => toast.error(errorMessage(t, error)) },
+    )
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-3 rounded-xl border border-line bg-white px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <label htmlFor="max-discount" className="text-[13px] font-semibold text-ink">
+          {t('roles.maxDiscount')}
+        </label>
+        <p className="text-xs text-muted">{role.isOwner ? t('roles.maxDiscountOwner') : t('roles.maxDiscountHint')}</p>
+      </div>
+      <div className="flex items-start gap-2">
+        <div>
+          <div className="relative">
+            <input
+              id="max-discount"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100}
+              step="0.5"
+              dir="ltr"
+              value={value}
+              disabled={role.isOwner}
+              onChange={(e) => setValue(e.target.value)}
+              aria-invalid={!valid}
+              aria-describedby={valid ? undefined : 'max-discount-error'}
+              className="focus-ring h-9 w-28 rounded-lg border border-line bg-white ps-3 pe-7 text-[13px] text-ink disabled:bg-gray-50 disabled:text-muted"
+            />
+            <span aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">
+              %
+            </span>
+          </div>
+          {!valid && (
+            <p id="max-discount-error" className="mt-1 text-xs text-red-600">
+              {t('validation.percent', { ns: 'common' })}
+            </p>
+          )}
+        </div>
+        {!role.isOwner && (
+          <Button type="submit" variant="outline" disabled={!dirty || update.isPending}>
+            {update.isPending && <Spinner />}
+            {t('actions.save', { ns: 'common' })}
+          </Button>
+        )}
+      </div>
+    </form>
   )
 }
 

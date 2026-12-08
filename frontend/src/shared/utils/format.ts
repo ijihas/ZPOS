@@ -10,3 +10,12 @@ export function formatDate(value: Date | string, language: string | undefined, t
 export function formatNumber(value: number, language: string | undefined): string {
   return new Intl.NumberFormat(localeFor(language)).format(value)
 }
+
+/** Money in the company's currency with 2 decimals, e.g. "₹1,180.00" / "AED 105.00" (Latin digits in Arabic too). */
+export function formatMoney(value: number, currency: string, language: string | undefined): string {
+  try {
+    return new Intl.NumberFormat(localeFor(language), { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+  } catch {
+    return `${currency} ${value.toFixed(2)}`
+  }
+}

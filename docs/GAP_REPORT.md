@@ -268,3 +268,45 @@ Spec v2 (`docs/PRODUCT_SPEC.md`) and the Figma screens changed the sign-up flow 
   - Profile editing comes in Phase 3.
   - Inventory & Accounts screens are a placeholder until Phases 3–5.
   - The phone rules exist in two copies, server and client (D-023).
+
+## 13. Phase 3 changes (for review)
+
+- **Tax engine** (`PosSaas.Tax`, D-027):
+  - India GST: CGST + SGST within a state, IGST between states. The place of supply comes from the company's GST state and the customer's state or GSTIN.
+  - GCC VAT, and no tax.
+  - Inclusive or exclusive prices, line and bill discounts (amount or %), line-level rounding, a per-rate summary.
+  - The GST slabs, GCC VAT rates, Indian GST state codes and GSTIN/TRN format checks.
+  - `POST /api/tax/calculate` applies the company's rules.
+- **Company settings** (D-028):
+  - Editable business profile (phone, email, GSTIN/TRN; in India the GST state comes from the GSTIN), currency, timezone, language and industry.
+  - Logo upload (D-032).
+  - Tax settings: registered or not, inclusive or exclusive prices, default rate.
+  - Receipt settings: header, footer, logo, tax breakdown, English + Arabic.
+  - Financial-year start.
+- **Document numbering** (D-029): per branch, document type and financial year, with prefix, digits and optional parts. It is safe when numbers are taken at the same moment. Types are registered by modules (`sales.invoice`, `sales.credit_note`, `sales.payment_receipt`, `laundry.order`).
+- **Payment methods** (spec 5.5): created with every company (Cash, Card, UPI in India, Bank transfer, Credit). Companies can rename, reorder, switch off or add methods. Cash and Credit cannot be deleted, and at least one method stays active.
+- **Max discount per role** (D-033), editable on the Roles page.
+- **Customers** (spec 5.4, D-030, D-031):
+  - Name, phone (unique per company), alternate phone, email, GSTIN/TRN, GST state, preferred language, tags, notes and up to five addresses.
+  - Search by phone or name, filter by tag, and a phone lookup for the POS.
+  - Balance and credit limit, with the limit behind `customers.credit_limit`. The `ICustomerLedger` port is ready for Phase 5.
+- **Frontend:**
+  - New settings tabs: Business profile (editable, with logo), Tax (with a worked example calculated by the server), Receipts (live 80 mm preview, bilingual), Numbering, Payment methods. The Roles page gains a max-discount field.
+  - Customers: list with search as you type, tag chips and paging. Phones get a card list. When a number is not found, the page offers to add a customer with it.
+  - Customer detail page: contact and tax, addresses, credit, and an order history placeholder.
+  - Add/edit customer dialog with addresses and tags.
+  - Every string is in en and ar.
+- **Migration** `Phase3SettingsTaxNumberingCustomers`, which also backfills existing companies:
+  - GST state from the GSTIN, settings and payment methods;
+  - role discount limits and the new Manager permission;
+  - normalized customer phones.
+- **Verified:**
+  - `dotnet build`, `dotnet test` (161 unit, 76 integration), `npm run build`, oxlint.
+  - A headless-Edge walk on the seeded UAE company covered: profile save and logo upload → tax switched to exclusive → receipt header, footer and bilingual preview → invoice prefix → a new payment method → cashier discount → add a customer from an unknown number (TRN validation, tag, address) → credit limit → search by part of the phone and by name → Arabic RTL and 375 px. No console errors and no horizontal overflow.
+- **Not done / open:**
+  - Cash rounding (1 / 0.25), and enforcing discount limits on sales (needs the POS).
+  - Temporary offline numbers.
+  - Customer order history and ledger postings (Phase 5).
+  - CRM sync through the outbox.
+  - Working hours and laundry due-date defaults (spec 5.1), which arrive with Laundry.
+  - Receipt printing and PDF invoices (later phases). The receipt preview here is for settings only.

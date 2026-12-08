@@ -51,6 +51,8 @@ In Development the API seeds these accounts at startup (`Seed` section of `appse
 - Companies: `GET /api/companies/mine`, `POST /api/companies` (returns the company and a session inside it), `GET /api/companies/countries`, `/industries`.
 - Company admin: `/api/branches`, `/api/staff`, `/api/roles`, `/api/modules`, `GET /api/subscription`.
 - `GET /api/modules/catalogue`: every app, for a signed-in user with no company yet.
+- Settings (Phase 3): `/api/settings/profile`, `/logo`, `/tax`, `/receipt`, `/numbering`, `/payment-methods`, `/india-states`; `POST /api/tax/calculate`; `PUT /api/roles/{id}/discount`.
+- Customers (Phase 3): `/api/customers` (search, `lookup?phone=`, `tags`, `{id}`, `{id}/credit`, `{id}/credit-limit`).
 - Platform admin: `/api/admin/companies`, `/api/admin/stats`, `/api/admin/plans`.
 
 A login returns a user access token in the body and the refresh token in an httpOnly cookie (`possaas_rt`, path `/api/auth`); `refresh` and `logout` read that cookie. Call `select-company` to get a company token (needed by everything under "Company admin").

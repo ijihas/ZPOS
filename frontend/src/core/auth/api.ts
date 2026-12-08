@@ -13,6 +13,8 @@ export type MeCompany = {
   allBranches: boolean
   branchIds: string[]
   permissions: string[]
+  /** Largest discount (percent) this user may give in this company (spec 5.6). */
+  maxDiscountPercent: number
 }
 
 export type Me = {

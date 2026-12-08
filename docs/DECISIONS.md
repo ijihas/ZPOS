@@ -292,3 +292,75 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - Their tax mode is `None`. The tax-number field is still offered, labelled "TRN", for when VAT arrives.
   - The other GCC countries use `GCCVAT`, and India uses `IndiaGST` (GSTIN).
 - **Consequences:** when either country introduces VAT, change its row in `Countries.cs`. Existing companies then need their tax mode updated.
+
+## D-027: The tax engine is a pure Core library
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Context:** spec 5.2 asks for one `Calculate` method that every module uses and that is fully unit-tested.
+- **Decision:**
+  - `PosSaas.Tax` is a Core class library with no database or HTTP code, referencing only SharedKernel. It holds `TaxCalculator.Calculate(lines, billDiscount, context)`, the GST slabs, GCC VAT rates, Indian GST state codes and the GSTIN/TRN checks.
+  - `TaxService` in Tenancy builds the context from the company's settings and the customer's state or GSTIN, and is exposed at `POST /api/tax/calculate`.
+  - Rounding:
+    - Every line amount is rounded to 2 places, half away from zero.
+    - A bill discount is shared across lines in proportion to their net amounts, and the last line takes the rounding remainder.
+    - With exclusive prices, CGST and SGST are each charged at half the rate and rounded separately, so they are always equal.
+    - With inclusive prices, the price fixes the tax: CGST takes the rounded half and SGST the rest.
+  - Cash rounding (to 1 or 0.25) is not done yet; `RoundingAdjustment` is always 0.
+- **Consequences:** a module never calculates tax itself; it calls `TaxService`.
+
+## D-028: Company settings live in Tenancy; members can read them
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - **Where things are stored:**
+    - Profile fields (phone, email, GSTIN/TRN, the GST state taken from the GSTIN, logo) are on `Company`.
+    - Tax, receipt and financial-year settings are in one `CompanySettings` row per company.
+    - Numbering rules and payment methods have their own tables.
+  - **Access:**
+    - Every member can read settings (receipts and payments need them).
+    - Changing them needs `settings.company.manage`.
+  - **Tax mode:** a company can only choose between its country's regime (GST in India, VAT in the GCC) and None (not registered).
+- **Consequences:** the migration backfilled settings and payment methods for companies created before Phase 3.
+
+## D-029: Document numbers come from an atomic upsert
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - **How a number is taken:** `IDocumentNumbers.NextAsync` runs a single `INSERT … ON CONFLICT DO UPDATE … RETURNING` on `tenancy.document_sequences`. The key is (company, branch, document type, financial year).
+  - **Format:** `{prefix}-{branch}-{year}-{number}`. The branch and year parts are optional, and the number is padded to 4–8 digits.
+  - **Year label:** `2627` for a year that runs April to March; a calendar year is labelled `2026`.
+  - **Dates and defaults:** the date is converted to the company's time zone, and the financial year starts in April in India and in January elsewhere.
+  - **Document types:** modules register their types and default prefixes with `AddDocumentTypes`, the same way they register permissions.
+- **Consequences:**
+  - A number taken in a transaction that later fails is not reused, so a sequence can have gaps.
+  - Temporary offline numbers (spec 5.3) come with offline mode.
+
+## D-030: Customer phones are normalized and unique per company
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - A phone is stored as digits only. An international number keeps its leading `+`; a local number loses a single trunk `0`. It must have 6–15 digits.
+  - The phone is unique among a company's live (not soft-deleted) customers.
+  - Search matches part of the phone (3 or more digits) or part of the name or email.
+  - The UI shows local numbers with the company's dial code.
+- **Consequences:** `050 123 4567` and `501234567` are the same customer.
+
+## D-031: Customer credit is a port until Accounts exists
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - `Customer.Balance` holds what the customer owes, but it is never edited directly. Postings from Accounts (Phase 5) will maintain it through `ICustomerLedger`.
+  - For now `ICustomerLedger` only reads the balance and checks it against the credit limit.
+  - Setting a credit limit is a separate endpoint behind the new permission `customers.credit_limit`, granted to Manager by default.
+  - Customer changes are not pushed to CRMs inline. That happens through the outbox when the Zoho integration is built.
+
+## D-032: Uploaded files go through IFileStorage
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - `IFileStorage` (SharedKernel) is implemented by local-disk storage under `Storage:RootPath`, which defaults to `App_Data/uploads` and is ignored by git.
+  - **Logo checks:** a logo must be 512 KB or smaller and is checked by its first bytes. Only PNG, JPEG and WebP are accepted; SVG is refused because it can carry script.
+  - **Serving:** logos are served publicly at `/api/company-logos/{company}/{random name}`, because shared receipt links need them, and cached for a year.
+- **Consequences:** moving to cloud storage only means writing another `IFileStorage` implementation.
+
+## D-033: Maximum discount per role
+- **Date / phase:** 8 Dec 2026, Phase 3.
+- **Decision:**
+  - `Role.MaxDiscountPercent` (0–100) defaults to Owner 100, Manager 50, Cashier 10, Waiter 5 and Staff 0.
+  - The Owner's limit is fixed. Owners and managers with `roles.manage` change the others.
+  - The user's limit is shown in `/auth/me` for the UI.
+  - The server will enforce it when the POS records discounts.

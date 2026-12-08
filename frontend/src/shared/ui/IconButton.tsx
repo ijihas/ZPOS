@@ -9,7 +9,7 @@ export function IconButton({ label, className = '', children, ...props }: Props)
       type="button"
       aria-label={label}
       title={label}
-      className={`focus-ring inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-gray-100 hover:text-ink ${className}`}
+      className={`focus-ring inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-gray-100 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent ${className}`}
       {...props}
     >
       {children}

@@ -58,7 +58,7 @@ function SwitcherMenu({ icon: Icon, label, value, options, onChoose, busy, class
   }
 
   return (
-    <div ref={rootRef} className={`relative min-w-0 ${className}`}>
+    <div ref={rootRef} className={`relative flex min-w-0 ${className}`}>
       <button
         type="button"
         aria-haspopup="listbox"
@@ -70,7 +70,7 @@ function SwitcherMenu({ icon: Icon, label, value, options, onChoose, busy, class
         className="focus-ring flex h-8 max-w-56 min-w-0 items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] text-ink transition-colors hover:bg-gray-50 disabled:opacity-60"
       >
         <Icon size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-muted" />
-        <span className="truncate font-medium">{current?.label ?? '…'}</span>
+        <span dir="auto" className="truncate font-medium">{current?.label ?? '…'}</span>
         <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" className={`shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
@@ -183,7 +183,7 @@ export function BranchSwitcher() {
       value={session.branchId ?? undefined}
       options={options}
       busy={busy}
-      className="hidden sm:block"
+      className="hidden sm:flex"
       onChoose={(id) => void run(session.companyId!, id)}
     />
   )

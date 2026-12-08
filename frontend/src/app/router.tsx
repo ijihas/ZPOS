@@ -55,7 +55,10 @@ export const router = createBrowserRouter([
               {
                 path: 'customers',
                 element: <RequirePermission anyOf={permissionOf('customers', coreLinks)} />,
-                children: [{ index: true, ...page(() => import('@/core/customers')) }],
+                children: [
+                  { index: true, ...page(() => import('@/core/customers')) },
+                  { path: ':id', ...page(() => import('@/core/customers/CustomerDetailPage')) },
+                ],
               },
               {
                 path: 'reports',
@@ -69,6 +72,10 @@ export const router = createBrowserRouter([
                 ...page(() => import('@/core/settings/SettingsLayout')),
                 children: [
                   section('company', () => import('@/core/settings/pages/CompanyProfilePage')),
+                  section('tax', () => import('@/core/settings/pages/TaxSettingsPage')),
+                  section('receipt', () => import('@/core/settings/pages/ReceiptSettingsPage')),
+                  section('numbering', () => import('@/core/settings/pages/NumberingPage')),
+                  section('payments', () => import('@/core/settings/pages/PaymentMethodsPage')),
                   section('branches', () => import('@/core/settings/pages/BranchesPage')),
                   section('staff', () => import('@/core/settings/pages/StaffPage')),
                   section('roles', () => import('@/core/settings/pages/RolesPage')),
