@@ -25,6 +25,10 @@ public sealed record PurchaseRegisterRow(
     DateTime Date, string Number, string SupplierName, string? SupplierTaxNumber, string SupplierInvoiceNumber, string BranchName,
     decimal TaxableTotal, decimal TaxTotal, decimal GrandTotal);
 
+public sealed record SalesRegisterRow(
+    DateTime Date, string Number, string CustomerName, string? CustomerTaxNumber, string BranchName, decimal TaxableTotal, decimal TaxTotal,
+    decimal GrandTotal, decimal AmountPaid, decimal BalanceDue, decimal CostTotal);
+
 public sealed record ReportFilter(Guid? BranchId = null, Guid? CategoryId = null, Guid? ItemId = null, DateTime? From = null, DateTime? To = null,
     string? Search = null)
 {
@@ -101,6 +105,20 @@ public sealed class InventoryReports(AppDbContext db, ITenantContext context)
         var rows = await query.OrderBy(x => x.p.Date).ThenBy(x => x.p.Number).Take(MaxRows).ToListAsync(ct);
         return rows.Select(x => new PurchaseRegisterRow(x.p.Date, x.p.Number, x.s.Name, x.s.TaxNumber, x.p.SupplierInvoiceNumber, x.Branch,
             x.p.TaxableTotal, x.p.TaxTotal, x.p.GrandTotal)).ToList();
+    }
+
+    public async Task<List<SalesRegisterRow>> SalesRegisterAsync(ReportFilter f, CancellationToken ct)
+    {
+        var query = from s in db.Set<Sales.Domain.SalesInvoice>()
+                    join b in db.Set<Branch>() on s.BranchId equals b.Id
+                    where s.Status == DocumentStatus.Posted && (context.AllBranches || context.AllowedBranchIds.Contains(s.BranchId))
+                    select new { s, Branch = b.Name };
+        if (f.BranchId is { } branch) query = query.Where(x => x.s.BranchId == branch);
+        if (f.FromUtc is { } from) query = query.Where(x => x.s.Date >= from);
+        if (f.ToExclusiveUtc is { } to) query = query.Where(x => x.s.Date < to);
+        var rows = await query.OrderBy(x => x.s.Date).ThenBy(x => x.s.Number).Take(MaxRows).ToListAsync(ct);
+        return rows.Select(x => new SalesRegisterRow(x.s.Date, x.s.Number, x.s.CustomerName, x.s.CustomerTaxNumber, x.Branch, x.s.TaxableTotal,
+            x.s.TaxTotal, x.s.GrandTotal, x.s.AmountPaid, x.s.BalanceDue, x.s.CostTotal)).ToList();
     }
 
     // ---- CSV --------------------------------------------------------------------------------------------------------

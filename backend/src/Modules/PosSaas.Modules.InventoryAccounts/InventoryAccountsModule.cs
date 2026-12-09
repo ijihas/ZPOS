@@ -1,11 +1,14 @@
 // Module "inventory-accounts" (Inventory & Accounts, spec 5.12): always enabled for every company; other apps use it for
-// products, stock and accounting. Inventory (items, suppliers, purchases, stock, reports) in Phase 4; accounts in Phase 5.
+// products, stock and accounting. Inventory (items, suppliers, purchases, stock, reports) in Phase 4, sales invoices in
+// Phase 4B, accounts in Phase 5.
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Modules.InventoryAccounts.Inventory.Application;
 using PosSaas.Modules.InventoryAccounts.Inventory.Endpoints;
+using PosSaas.Modules.InventoryAccounts.Sales.Application;
+using PosSaas.Modules.InventoryAccounts.Sales.Endpoints;
 using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Numbering;
 using PosSaas.SharedKernel.Permissions;
@@ -41,7 +44,12 @@ public sealed class InventoryAccountsModule : IModule
         services.AddScoped<StockDocumentService>();
         services.AddScoped<InventoryReports>();
         services.AddScoped<AttachmentService>();
+        services.AddScoped<SalesInvoiceService>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapInventoryEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapInventoryEndpoints();
+        endpoints.MapSalesEndpoints();
+    }
 }

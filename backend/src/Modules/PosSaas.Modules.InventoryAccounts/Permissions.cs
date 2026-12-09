@@ -13,6 +13,12 @@ public static class InventoryAccountsPermissions
     public const string PurchasesPost = "inventory.purchases.post";
 
     public const string ReportsView = "inventory.reports.view";
+
+    /// <summary>Create and edit sales invoice drafts (Phase 4B).</summary>
+    public const string SalesManage = "sales.invoices.manage";
+
+    /// <summary>Post sales invoices: stock leaves, payments and customer credit are recorded.</summary>
+    public const string SalesPost = "sales.invoices.post";
     public const string StockAdjust = "inventory.stock.adjust";
     public const string StockTransfer = "inventory.stock.transfer";
     public const string AccountsView = "accounts.view";
@@ -27,6 +33,8 @@ public static class InventoryAccountsPermissions
         new(PurchasesManage, "inventory", [SystemRole.Manager]),
         new(PurchasesPost, "inventory", [SystemRole.Manager]),
         new(ReportsView, "inventory", [SystemRole.Manager]),
+        new(SalesManage, "sales", [SystemRole.Manager, SystemRole.Cashier]),
+        new(SalesPost, "sales", [SystemRole.Manager, SystemRole.Cashier]),
         new(StockAdjust, "inventory", [SystemRole.Manager]),
         new(StockTransfer, "inventory", [SystemRole.Manager]),
         new(AccountsView, "accounts", [SystemRole.Manager]),

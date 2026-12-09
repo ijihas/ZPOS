@@ -26,6 +26,7 @@ public sealed class IdentityModule : IModule
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddSingleton<PermissionCatalog>();
         services.AddScoped<CompanyAccessService>();
+        services.AddScoped<PosSaas.SharedKernel.Pricing.IUserDiscountLimit, UserDiscountLimit>();
         services.AddScoped<TokenIssuer>();
         services.AddScoped<AuthService>();
         services.AddScoped<PasswordResetService>();

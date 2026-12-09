@@ -201,6 +201,14 @@ internal static class InventoryEndpoints
                 ("Branch", x => x.BranchName), ("Type", x => x.Type), ("Reference", x => x.Reference), ("Quantity", x => x.Quantity),
                 ("Unit cost", x => x.UnitCost), ("Value", x => x.Value), ("Balance", x => x.BalanceQuantity)), "stock-movement.csv") : TypedResults.Ok(rows);
         });
+        reports.MapGet("/sales-register", async ([AsParameters] ReportParams p, InventoryReports r, CancellationToken ct) =>
+        {
+            var rows = await r.SalesRegisterAsync(p.Filter, ct);
+            return p.Csv ? File(InventoryReports.Csv(rows, ("Date", x => x.Date), ("Number", x => x.Number), ("Customer", x => x.CustomerName),
+                ("Customer tax no.", x => x.CustomerTaxNumber), ("Branch", x => x.BranchName), ("Taxable", x => x.TaxableTotal), ("Tax", x => x.TaxTotal),
+                ("Total", x => x.GrandTotal), ("Paid", x => x.AmountPaid), ("On account", x => x.BalanceDue), ("Cost", x => x.CostTotal)), "sales-register.csv")
+                : TypedResults.Ok(rows);
+        });
         reports.MapGet("/purchase-register", async ([AsParameters] ReportParams p, InventoryReports r, CancellationToken ct) =>
         {
             var rows = await r.PurchaseRegisterAsync(p.Filter, ct);

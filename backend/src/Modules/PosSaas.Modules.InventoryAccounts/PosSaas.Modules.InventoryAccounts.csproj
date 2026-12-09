@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
     <ProjectReference Include="..\..\Core\PosSaas.Tax\PosSaas.Tax.csproj" />
+    <ProjectReference Include="..\..\Core\PosSaas.Customers\PosSaas.Customers.csproj" />
   </ItemGroup>
 
 </Project>

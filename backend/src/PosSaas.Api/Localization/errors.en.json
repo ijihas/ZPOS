@@ -127,5 +127,11 @@
   "transfer.not_found": "Stock transfer not found.",
   "adjustment.not_found": "Stock adjustment not found.",
   "attachment.not_found": "Attachment not found.",
-  "document.not_found": "Document not found."
+  "document.not_found": "Document not found.",
+
+  "validation.discount_over_limit": "This discount is above the limit for your role.",
+  "validation.overpaid": "The payments are more than the invoice total.",
+  "sales.not_found": "Sales invoice not found.",
+  "sales.read_only": "Posted invoices cannot be changed.",
+  "sales.walk_in_must_pay": "A walk-in customer must pay the full amount. Choose a customer to sell on credit."
 }

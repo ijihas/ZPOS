@@ -62,4 +62,5 @@ public static class AuditActions
     public const string StockTransferPosted = "stock.transfer_posted";
     public const string StockAdjustmentPosted = "stock.adjustment_posted";
     public const string OpeningStockRecorded = "stock.opening_recorded";
+    public const string SalesInvoicePosted = "sales.invoice_posted";
 }

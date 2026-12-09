@@ -127,5 +127,11 @@
   "transfer.not_found": "تحويل المخزون غير موجود.",
   "adjustment.not_found": "تسوية المخزون غير موجودة.",
   "attachment.not_found": "المرفق غير موجود.",
-  "document.not_found": "المستند غير موجود."
+  "document.not_found": "المستند غير موجود.",
+
+  "validation.discount_over_limit": "هذا الخصم يتجاوز الحد المسموح لدورك.",
+  "validation.overpaid": "المدفوعات أكبر من إجمالي الفاتورة.",
+  "sales.not_found": "فاتورة البيع غير موجودة.",
+  "sales.read_only": "لا يمكن تعديل الفواتير المرحّلة.",
+  "sales.walk_in_must_pay": "يجب على العميل العابر دفع المبلغ كاملًا. اختر عميلًا للبيع بالآجل."
 }

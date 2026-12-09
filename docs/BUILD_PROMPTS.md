@@ -239,6 +239,32 @@ negative stock warning, posting is idempotent.
 
 ---
 
+## Phase 4B — Inventory & Accounts: Sales invoices (added 10 Dec 2026)
+
+```markdown
+# Phase 4B: Sales invoices — BACKEND + FRONTEND
+Read spec sections 5.2, 5.4, 5.5, 5.6, 5.8 and 5.12.
+
+Backend (PosSaas.Modules.InventoryAccounts, Sales):
+- SalesInvoice (draft → posted, number INV-…) for a customer or a walk-in buyer: lines with item, unit,
+  quantity, rate (item selling price), line discount, tax rate; bill discount; totals from the tax engine
+  (India: CGST+SGST or IGST from the customer's state / GSTIN; GCC VAT).
+- Max discount % per role enforced on the server (spec 5.6).
+- Posting: payments by method (split allowed, reference numbers); the unpaid rest goes on the customer's
+  credit balance within the credit limit (walk-in buyers pay in full). Stock leaves at average cost and the
+  cost is stored on each line. Raise SalesInvoicePosted for Accounts (Phase 5). Idempotent posting.
+- Sales register report (CSV).
+
+Frontend (Sales section of Inventory & Accounts):
+- Sales invoice list; invoice screen (customer search or walk-in, product search/scan, discounts, totals),
+  payment dialog (methods, split, change, credit), printable A4 tax invoice.
+
+Tests: stock leaves at average cost, customer balance and credit limit, role discount limit, walk-in must
+pay in full, payments cannot exceed the total, idempotent posting, IGST for another state.
+```
+
+---
+
 ## Phase 5 — Inventory & Accounts: Accounts
 
 ```markdown
@@ -252,7 +278,7 @@ Backend:
 - Journal: JournalEntry + JournalLines, always balanced (debit = credit), posted entries are immutable
   (reverse with a new entry), source document reference, financial year, period lock date.
 - Posting rules (one class per event): PurchasePosted, PurchaseReturn, StockAdjusted, StockTransfer,
-  SalePosted (income, tax payable, receivable/cash, COGS + inventory), PaymentReceived, SupplierPayment,
+  SalePosted / SalesInvoicePosted (income, tax payable, receivable/cash, COGS + inventory), PaymentReceived, SupplierPayment,
   Expense, ShiftCashIn/Out. Subscribe to module events; never post directly from UI code.
 - Manual journals (permission), expenses with categories, cash and bank accounts, receipts from customers,
   payments to suppliers, contra entries.
