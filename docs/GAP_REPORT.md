@@ -310,3 +310,60 @@ Spec v2 (`docs/PRODUCT_SPEC.md`) and the Figma screens changed the sign-up flow 
   - CRM sync through the outbox.
   - Working hours and laundry due-date defaults (spec 5.1), which arrive with Laundry.
   - Receipt printing and PDF invoices (later phases). The receipt preview here is for settings only.
+
+## 14. Phase 4 changes (for review)
+
+- **Items** (spec 5.12; Figma "Product Master"):
+  - What an item has:
+    - names in English and Arabic, and a code (`PRD-000001`, or the company's own);
+    - barcodes, which can belong to a unit;
+    - a category and brand, with their lists managed in a dialog;
+    - a type: Stock, Service or Non-stock;
+    - a base unit, plus up to five alternate units with factors and prices;
+    - purchase and selling prices, a tax rate (the company's allowed rates), HSN/SAC, reorder level, image, location and active flag.
+  - The item list has KPI cards (total, low stock, out of stock, value), search, filters and paging.
+  - Opening stock can be entered when creating an item.
+- **Stock:**
+  - Append-only ledger plus a snapshot per branch, with the weighted average and locking (D-034).
+  - Negative stock is allowed and flagged.
+  - Transfers between branches move stock at cost.
+  - Adjustments take a reason (damage, expiry, count correction, theft, samples, other).
+  - Opening stock can be imported from CSV (code, quantity, cost).
+- **Suppliers:** code, contact, GSTIN/TRN (with the GST state taken from it), payment terms, opening balance and running balance (D-039).
+- **Purchases** (Figma purchase invoice and its dialogs):
+  - Purchase orders: draft → open → closed or cancelled.
+  - Purchase invoices:
+    - Lines are added by search or barcode scan; a second scan of the same product adds one to its line.
+    - Each line has quantity, free quantity, rate, discount (% or amount) and tax rate.
+    - Rates can be tax-inclusive or exclusive; totals are estimated as you type and recalculated by the server.
+    - Open purchase-order quantities can be imported; documents can be attached (PDF, images, xlsx, csv).
+    - Posting has the "Unable to Post", review-and-confirm, duplicate and "Posted" dialogs.
+  - Purchase returns go out at average cost and cannot exceed what the linked invoice received.
+- **Events:** every posting writes an event to the outbox for Accounts (D-037).
+- **Reports:** stock on hand, valuation by category, stock movement, low stock / reorder and the purchase register, with filters, CSV and print/PDF (D-040).
+- **Permissions:** new `inventory.purchases.post` and `inventory.reports.view`, granted to Manager. The migration grants them to existing Manager roles.
+- **Frontend:** the Inventory & Accounts app has its own sidebar sections (Items, Suppliers, Purchases, Stock, Reports), and every string is in en and ar.
+- **Migration:** `Phase4InventoryItemsPurchasesStock` adds 19 tables in the `inventory` schema.
+- **Bugs found and fixed while building:**
+  - a cross-company leak in reports from `IgnoreQueryFilters` in a join (D-041);
+  - date filters failing on UTC timestamps.
+  Both have tests.
+- **Verified:**
+  - `dotnet build`; `dotnet test`: 167 unit tests, 88 integration tests.
+  - The integration tests cover:
+    - the weighted average after several purchases;
+    - sales leaving at the average;
+    - transfers keeping the total value;
+    - the negative-stock warning;
+    - idempotent posting under four racing requests;
+    - duplicates, purchase-order receiving and closing, return limits;
+    - reports and CSV, permissions and company isolation.
+  - `npm run build` and oxlint pass.
+  - A headless-Edge walk on the seeded UAE company covered: item with a carton unit and opening stock → supplier → purchase invoice by double scan plus the picker, with free quantity → review and post → duplicate warning and "post anyway" → "Unable to post" → transfer to Al Barsha → adjustment below zero → movement and register reports → Arabic RTL and 375 px. No console errors.
+- **Not done / open:**
+  - Batches, expiry and FIFO (D-036).
+  - Cancelling posted documents, supplier payments and journal entries (Phase 5).
+  - Hiding purchase costs from roles without a cost permission (Figma "Permission Preview").
+  - Server-side PDF.
+  - Bulk item import (only opening stock is importable).
+  - Lazy-loading translation namespaces: the main bundle is now about 540 kB unzipped.

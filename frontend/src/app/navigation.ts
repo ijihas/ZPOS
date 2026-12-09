@@ -1,6 +1,25 @@
 // What the shell shows: settings sections and core links, each with the permission(s) that unlock it.
 // Module links come from the company's active modules (see AppShell).
-import { BarChart3, Building2, CreditCard, Hash, LayoutGrid, MapPin, Percent, ReceiptText, Settings, ShieldCheck, Users, UsersRound, Wallet, type LucideIcon } from 'lucide-react'
+import {
+  BarChart3,
+  Boxes,
+  Building2,
+  CreditCard,
+  Hash,
+  LayoutGrid,
+  MapPin,
+  Package,
+  Percent,
+  ReceiptText,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Truck,
+  Users,
+  UsersRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react'
 import { hasPermission, type Session } from '@/shared/api/session'
 
 export type NavItem = { key: string; to: string; Icon: LucideIcon; anyOf: string[] }
@@ -23,6 +42,17 @@ export const coreLinks: NavItem[] = [
   { key: 'customers', to: '/customers', Icon: Users, anyOf: ['customers.view'] },
   { key: 'reports', to: '/reports', Icon: BarChart3, anyOf: ['reports.view', 'reports.view_own'] },
 ]
+
+/** Sections of an application, shown under its sidebar entry while the user is inside it (key → shell.nav.<key>). */
+export const appSections: Record<string, NavItem[]> = {
+  'inventory-accounts': [
+    { key: 'items', to: '/inventory/items', Icon: Package, anyOf: ['inventory.items.view'] },
+    { key: 'suppliers', to: '/inventory/suppliers', Icon: Truck, anyOf: ['inventory.purchases.manage'] },
+    { key: 'purchases', to: '/inventory/purchases', Icon: ShoppingBag, anyOf: ['inventory.purchases.manage'] },
+    { key: 'stock', to: '/inventory/stock', Icon: Boxes, anyOf: ['inventory.stock.transfer', 'inventory.stock.adjust', 'inventory.reports.view'] },
+    { key: 'inventoryReports', to: '/inventory/reports', Icon: BarChart3, anyOf: ['inventory.reports.view'] },
+  ],
+}
 
 export const settingsLink: NavItem = {
   key: 'settings',

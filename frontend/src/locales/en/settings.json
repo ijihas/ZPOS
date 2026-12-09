@@ -217,7 +217,9 @@
     "accounts.post": "Post vouchers",
     "accounts.journal.manual": "Post manual journal entries",
     "accounts.period.lock": "Lock accounting periods",
-    "customers.credit_limit": "Set customer credit limits"
+    "customers.credit_limit": "Set customer credit limits",
+    "inventory.purchases.post": "Post purchases and returns",
+    "inventory.reports.view": "View inventory reports"
   },
   "modules": {
     "title": "Applications",

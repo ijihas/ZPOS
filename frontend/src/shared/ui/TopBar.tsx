@@ -28,7 +28,7 @@ export function TopBar({ user, current, search, context, unreadNotifications = 0
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
+    <header className="sticky top-0 z-30 border-b border-line bg-white print:hidden">
       <div className="flex h-14 items-center gap-4 px-4 sm:px-6">
         <Link to="/" className="focus-ring flex shrink-0 items-center gap-2.5 rounded-lg">
           <LogoMark />

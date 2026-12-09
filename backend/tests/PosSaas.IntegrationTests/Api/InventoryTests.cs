@@ -296,6 +296,15 @@ public class InventoryTests(ApiFixture fixture)
         var register = await _api.GetJsonAsync("/api/inventory/reports/purchase-register", owner.Token);
         Assert.Equal(118m, Assert.Single(register.EnumerateArray()).GetProperty("grandTotal").GetDecimal());
 
+        // Date filters (as the report page sends them: plain dates).
+        var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var dated = await _api.GetJsonAsync($"/api/inventory/reports/purchase-register?from=2000-01-01&to={today}", owner.Token);
+        Assert.Single(dated.EnumerateArray());
+        var movement = await _api.GetJsonAsync($"/api/inventory/reports/movement?from=2000-01-01&to={today}", owner.Token);
+        Assert.Single(movement.EnumerateArray());
+        Assert.Empty((await _api.GetJsonAsync("/api/inventory/reports/movement?from=2000-01-01&to=2000-01-02", owner.Token)).EnumerateArray());
+        Assert.Equal(1, (await _api.GetJsonAsync($"/api/inventory/purchase-invoices?from=2000-01-01&to={today}", owner.Token)).GetProperty("total").GetInt32());
+
         var csv = await _api.GetAsync("/api/inventory/reports/stock-on-hand?format=csv", owner.Token);
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);
         var text = await csv.Content.ReadAsStringAsync();

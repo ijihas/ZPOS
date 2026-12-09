@@ -135,7 +135,12 @@
     "nav": {
       "customers": "Customers",
       "reports": "Reports",
-      "settings": "Settings"
+      "settings": "Settings",
+      "items": "Items",
+      "suppliers": "Suppliers",
+      "purchases": "Purchases",
+      "stock": "Stock",
+      "inventoryReports": "Reports"
     }
   }
 }

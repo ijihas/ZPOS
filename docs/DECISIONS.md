@@ -364,3 +364,79 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - The Owner's limit is fixed. Owners and managers with `roles.manage` change the others.
   - The user's limit is shown in `/auth/me` for the UI.
   - The server will enforce it when the POS records discounts.
+
+## D-034: The stock ledger and the weighted average
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - **Ledger and snapshot:**
+    - Every stock movement appends a row to `inventory.stock_transactions` (never updated or deleted).
+    - The same transaction updates the snapshot `inventory.item_stocks` (quantity, average cost, value per branch and item).
+  - **Locking:** `StockLedger.ApplyAsync` creates any missing snapshot rows with `INSERT … ON CONFLICT DO NOTHING`, then locks them with `SELECT … FOR UPDATE ORDER BY Id`. The fixed order means two postings that touch the same items wait for each other instead of deadlocking.
+  - **Weighted average:**
+    - Stock coming in is averaged in.
+    - Stock going out leaves at the current average, which is stored on the line.
+    - When the stock was zero or negative, the incoming cost becomes the new average.
+    - When nothing ever had a cost, the item's purchase price is used.
+  - **Purchase cost:**
+    - The cost taken into stock is the taxable amount, without tax (input tax is recoverable), divided by the base quantity including free goods.
+    - Alternate units are converted to the base unit by their factor.
+  - **Negative stock:** allowed (spec 5.12). The movement is flagged `WentNegative`, and the document response lists the items affected.
+- **Consequences:** sales (Laundry, Retail POS) post through the same engine and get the cost of goods sold from it. FIFO, batches and expiry are left for later (see D-036).
+
+## D-035: Posting is a one-way, idempotent step
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - **Claiming the document:** posting first runs `UPDATE … SET Status = 'Posting' WHERE Status = 'Draft'` in the posting transaction. Only the request that wins the claim moves stock; any other gets the posted document back, or a conflict while the winner is still running.
+  - **After posting:**
+    - Posted documents are read-only.
+    - Only drafts can be deleted.
+  - **Numbers:** a document gets its number (`PI-BR1-2026-000012`) when the draft is first saved, so a deleted draft leaves a gap in the sequence.
+  - **Duplicate check:** a purchase invoice whose supplier invoice number is already used for that supplier (any case) needs `confirmDuplicate` to post. The UI shows the Figma "Possible Duplicate Invoice" dialog.
+- **Consequences:** cancelling a posted document ("authorised manager only" in Figma) needs reversing entries, so it waits for Accounts (Phase 5).
+
+## D-036: No batch, expiry or FIFO yet
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Context:** the Figma purchase invoice shows Batch and Expiry columns, but spec 5.12 says "FIFO/batch/expiry later".
+- **Decision:**
+  - Purchase lines have no batch or expiry fields yet.
+  - The "Add Products" dialog adds a second line for the same product only when the unit differs. Otherwise a scan adds one to the existing line.
+- **Consequences:** adding batches later means a batch table and a batch id on stock movements. The weighted average stays the default.
+
+## D-037: Inventory postings raise events through the outbox
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - `IEventOutbox` (SharedKernel) writes domain events to `infra.outbox_messages` in the same transaction as the posting. The events are `PurchaseInvoicePosted`, `PurchaseReturnPosted`, `StockTransferred`, `StockAdjusted` and `OpeningStockRecorded`, each with the stock lines' quantities, costs and values.
+  - The outbox worker does not dispatch them yet.
+- **Consequences:** Phase 5 subscribes to these events to create journal entries (inventory, input tax, payables, adjustment losses).
+
+## D-038: Units, alternate units and barcodes
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - **Units:** come from a fixed list (PCS, KG, L, CTN, …).
+  - **Base unit:** every item has one, which stock is counted in. Up to five alternate units each have a factor (the number of base units in one) and an optional selling price.
+  - **Barcodes:** unique per company. A barcode can belong to an alternate unit, so scanning a carton's barcode adds a carton.
+  - **Locked fields:** after an item has stock movements, its type and base unit cannot change.
+- **Consequences:** a company-defined units list can replace the fixed list later without changing documents, which store the unit code and its factor.
+
+## D-039: The supplier balance is kept on the supplier until Accounts
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - `Supplier.Balance` = opening balance + posted invoices − posted returns. It is updated inside the posting transaction with an atomic SQL increment.
+  - Supplier payments are not recorded yet.
+- **Consequences:** Phase 5 moves payables into the supplier ledger and records payments. This balance then becomes a read model of the ledger.
+
+## D-040: Report exports
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Decision:**
+  - **CSV:** inventory reports return CSV with `?format=csv`. The file has a UTF-8 BOM (so Excel reads Arabic correctly) and invariant number and date formats. Cells starting with `= + - @` are prefixed with an apostrophe so they can't run as spreadsheet formulas.
+  - **PDF:** made from the browser's print dialog; the app shell is hidden when printing.
+  - **Row limit:** reports return at most 10,000 rows.
+- **Consequences:** a server-side PDF (e.g. QuestPDF) can be added when invoices need a fixed layout (spec 5.8).
+
+## D-041: Never put IgnoreQueryFilters in a join
+- **Date / phase:** 9 Dec 2026, Phase 4.
+- **Context:** EF Core's `IgnoreQueryFilters()` turns off the filters for the *whole* query, not just for the table it is called on. A report that joined a table with it showed other companies' purchases. A test caught this before it was committed.
+- **Decision:**
+  - `IgnoreQueryFilters()` is used only on a query with its own explicit `TenantId == context.TenantId` condition (for example, to read soft-deleted rows), and never inside a join.
+  - Reports rely on the normal filters.
+- **Consequences:** reviews should check every `IgnoreQueryFilters()` for an explicit tenant condition.

@@ -18,6 +18,11 @@ public sealed record PurchaseOrderResponse(
     Guid Id, string Number, PurchaseOrderStatus Status, Guid BranchId, string BranchName, SupplierRef Supplier, DateTime Date, DateTime? ExpectedDate,
     bool PricesIncludeTax, string? Notes, IReadOnlyList<PurchaseLineResponse> Lines, decimal TaxableTotal, decimal TaxTotal, decimal GrandTotal);
 
+/// <summary>An open order line ready to become an invoice line, with what the line grid shows.</summary>
+public sealed record OrderLineForImport(
+    Guid PurchaseOrderLineId, Guid ItemId, string ItemCode, string ItemName, string BaseUnit, IReadOnlyList<ItemUnitDto> Units, decimal Available,
+    string Unit, decimal Quantity, decimal Rate, Tax.DiscountKind? DiscountKind, decimal DiscountValue, decimal TaxRate);
+
 public sealed record PurchaseOrderListItem(
     Guid Id, string Number, PurchaseOrderStatus Status, DateTime Date, string SupplierName, int LineCount, decimal GrandTotal, decimal OpenQuantity);
 
@@ -114,14 +119,21 @@ public sealed class PurchaseOrderService(AppDbContext db, ITenantContext context
     }
 
     /// <summary>Lines with what is still to be received, ready to become invoice lines.</summary>
-    public async Task<Result<List<PurchaseLineRequest>>> OpenLinesAsync(Guid id, CancellationToken ct)
+    public async Task<Result<List<OrderLineForImport>>> OpenLinesAsync(Guid id, CancellationToken ct)
     {
         if (await LoadAsync(id, ct) is not { } order) return NotFound;
         if (order.Status != PurchaseOrderStatus.Open) return Error.Conflict("purchase_order.not_open", "Only open orders can be imported.");
-        return order.Lines.OrderBy(l => l.LineNo).Where(l => l.Quantity > l.ReceivedQuantity)
-            .Select(l => new PurchaseLineRequest(l.ItemId, l.Quantity - l.ReceivedQuantity, l.Rate, l.Unit, 0,
-                l.DiscountKind is { } k ? new Tax.Discount(k, l.DiscountValue) : null, l.TaxRate, l.Id))
-            .ToList();
+        var open = order.Lines.OrderBy(l => l.LineNo).Where(l => l.Quantity > l.ReceivedQuantity).ToList();
+        var itemIds = open.Select(l => l.ItemId).Distinct().ToList();
+        var items = await db.Set<Item>().Include(i => i.Units).Where(i => itemIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct);
+        var stock = await db.Set<ItemStock>().Where(s => s.BranchId == order.BranchId && itemIds.Contains(s.ItemId)).ToDictionaryAsync(s => s.ItemId, s => s.Quantity, ct);
+        return open.Where(l => items.ContainsKey(l.ItemId)).Select(l =>
+        {
+            var item = items[l.ItemId];
+            return new OrderLineForImport(l.Id, item.Id, item.Code, item.Name, item.BaseUnit,
+                item.Units.OrderBy(u => u.Factor).Select(u => new ItemUnitDto(u.Unit, u.Factor, u.SellingPrice)).ToList(), stock.GetValueOrDefault(item.Id),
+                l.Unit, l.Quantity - l.ReceivedQuantity, l.Rate, l.DiscountKind, l.DiscountValue, l.TaxRate);
+        }).ToList();
     }
 
     private Task<PurchaseOrder?> LoadAsync(Guid id, CancellationToken ct) =>

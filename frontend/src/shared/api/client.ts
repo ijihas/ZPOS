@@ -85,7 +85,7 @@ export function refreshSession(staleAccessToken?: string): Promise<Session | nul
 }
 
 
-type RequestOptions = RequestInit & { anonymous?: boolean }
+type RequestOptions = RequestInit & { anonymous?: boolean; asBlob?: boolean }
 
 async function send(path: string, init: RequestOptions, session: Session | null): Promise<Response> {
   const headers = new Headers(init.headers)
@@ -106,6 +106,8 @@ export async function apiFetch<T>(path: string, init: RequestOptions = {}): Prom
     if (session) response = await send(path, init, session)
   }
 
+  if (init.asBlob && response.ok) return (await response.blob()) as T
+
   const isJson = response.headers.get('Content-Type')?.includes('json')
   const body: unknown = response.status === 204 ? undefined : isJson ? await response.json() : await response.text()
 
@@ -123,6 +125,8 @@ export const api = {
   post: <T>(path: string, data?: unknown, options?: RequestOptions) => apiFetch<T>(path, { ...options, method: 'POST', body: json(data) }),
   put: <T>(path: string, data?: unknown) => apiFetch<T>(path, { method: 'PUT', body: json(data) }),
   delete: <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' }),
+  /** A file from the API (CSV export, attachment), fetched with the session like any other call. */
+  blob: (path: string) => apiFetch<Blob>(path, { asBlob: true }),
   /** multipart/form-data POST with one file under `field` (e.g. a logo). */
   upload: <T>(path: string, file: File, field = 'file') => {
     const form = new FormData()

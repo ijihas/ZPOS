@@ -151,7 +151,12 @@
     "nav": {
       "customers": "العملاء",
       "reports": "التقارير",
-      "settings": "الإعدادات"
+      "settings": "الإعدادات",
+      "items": "الأصناف",
+      "suppliers": "الموردون",
+      "purchases": "المشتريات",
+      "stock": "المخزون",
+      "inventoryReports": "التقارير"
     }
   }
 }

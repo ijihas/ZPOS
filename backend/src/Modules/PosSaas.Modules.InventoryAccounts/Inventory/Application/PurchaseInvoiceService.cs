@@ -64,8 +64,9 @@ public sealed class PurchaseInvoiceService(
         query = query.Where(x => context.AllBranches || context.AllowedBranchIds.Contains(x.p.BranchId));
         if (status is { } st) query = query.Where(x => x.p.Status == st);
         if (supplierId is { } sid) query = query.Where(x => x.p.SupplierId == sid);
-        if (from is { } f) query = query.Where(x => x.p.Date >= f);
-        if (to is { } t) query = query.Where(x => x.p.Date < t.Date.AddDays(1));
+        var range = new ReportFilter(From: from, To: to);
+        if (range.FromUtc is { } f) query = query.Where(x => x.p.Date >= f);
+        if (range.ToExclusiveUtc is { } t) query = query.Where(x => x.p.Date < t);
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = $"%{search.Trim().Replace("%", "\\%").Replace("_", "\\_")}%";

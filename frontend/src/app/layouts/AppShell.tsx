@@ -2,8 +2,8 @@
 // sidebar built from the company's active modules and the user's permissions.
 import { Monitor } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Outlet } from 'react-router'
-import { canSee, coreLinks, settingsLink, type NavItem } from '@/app/navigation'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { appSections, canSee, coreLinks, settingsLink, type NavItem } from '@/app/navigation'
 import { BranchSwitcher, CompanySwitcher } from '@/app/shell/ContextSwitcher'
 import { useShellUser } from '@/app/shell/useShellUser'
 import { appPath, appVisual } from '@/core/dashboard/components/appVisuals'
@@ -26,6 +26,7 @@ export function AppShell() {
   const user = useShellUser()
   const company = useCurrentCompany()
   const modules = useCompanyModules()
+  const location = useLocation()
 
   const activeApps = (modules.data ?? []).filter((m) => m.status === 'Active')
   const links = coreLinks.filter((item) => canSee(session, item))
@@ -52,18 +53,29 @@ export function AppShell() {
       />
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <aside className="shrink-0 border-b border-line bg-white lg:w-56 lg:border-e lg:border-b-0">
+        <aside className="shrink-0 border-b border-line bg-white lg:w-56 lg:border-e lg:border-b-0 print:hidden">
           <nav aria-label={t('shell.navigation')} className="flex gap-1 overflow-x-auto p-2 lg:sticky lg:top-14 lg:flex-col lg:overflow-visible lg:p-3">
             <SectionLabel>{t('shell.applications')}</SectionLabel>
             {modules.isPending
               ? [0, 1].map((i) => <Skeleton key={i} className="h-9 w-32 shrink-0 rounded-lg lg:w-full" />)
               : activeApps.map((app) => {
                   const { Icon } = appVisual(app.key)
+                  const root = appPath(app.key)
+                  // Inside an app with sections (Inventory & Accounts): its sections follow, indented.
+                  const sections = location.pathname.startsWith(root) ? (appSections[app.key] ?? []).filter((s) => canSee(session, s)) : []
                   return (
-                    <NavLink key={app.key} to={appPath(app.key)} className={linkClass}>
-                      <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
-                      {t(`apps.${app.key}.name`)}
-                    </NavLink>
+                    <div key={app.key} className="contents">
+                      <NavLink to={root} end={sections.length > 0} className={linkClass}>
+                        <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+                        {t(`apps.${app.key}.name`)}
+                      </NavLink>
+                      {sections.map((s) => (
+                        <NavLink key={s.key} to={s.to} className={(state) => `${linkClass(state)} lg:ms-4`}>
+                          <s.Icon size={15} strokeWidth={1.75} aria-hidden="true" />
+                          {t(`shell.nav.${s.key}`)}
+                        </NavLink>
+                      ))}
+                    </div>
                   )
                 })}
 
@@ -89,7 +101,7 @@ export function AppShell() {
           </nav>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 print:p-0">
           <div className="mx-auto max-w-[1180px]">
             <Outlet />
           </div>

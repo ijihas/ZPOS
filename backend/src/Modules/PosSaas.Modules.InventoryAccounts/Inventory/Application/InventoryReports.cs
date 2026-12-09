@@ -26,7 +26,14 @@ public sealed record PurchaseRegisterRow(
     decimal TaxableTotal, decimal TaxTotal, decimal GrandTotal);
 
 public sealed record ReportFilter(Guid? BranchId = null, Guid? CategoryId = null, Guid? ItemId = null, DateTime? From = null, DateTime? To = null,
-    string? Search = null);
+    string? Search = null)
+{
+    /// <summary>Start of the first day (UTC): query dates arrive without a kind and the columns are UTC.</summary>
+    public DateTime? FromUtc => From is { } f ? DateTime.SpecifyKind(f.Date, DateTimeKind.Utc) : null;
+
+    /// <summary>Start of the day after the last day (UTC), for "date &lt; to".</summary>
+    public DateTime? ToExclusiveUtc => To is { } t ? DateTime.SpecifyKind(t.Date.AddDays(1), DateTimeKind.Utc) : null;
+}
 
 public sealed class InventoryReports(AppDbContext db, ITenantContext context)
 {
@@ -74,8 +81,8 @@ public sealed class InventoryReports(AppDbContext db, ITenantContext context)
                     select new { t, i, Branch = b.Name };
         if (f.BranchId is { } branch) query = query.Where(x => x.t.BranchId == branch);
         if (f.ItemId is { } item) query = query.Where(x => x.t.ItemId == item);
-        if (f.From is { } from) query = query.Where(x => x.t.Date >= from.Date);
-        if (f.To is { } to) query = query.Where(x => x.t.Date < to.Date.AddDays(1));
+        if (f.FromUtc is { } from) query = query.Where(x => x.t.Date >= from);
+        if (f.ToExclusiveUtc is { } to) query = query.Where(x => x.t.Date < to);
         var rows = await query.OrderBy(x => x.t.Date).ThenBy(x => x.t.CreatedAt).Take(MaxRows).ToListAsync(ct);
         return rows.Select(x => new MovementRow(x.t.Date, x.i.Code, x.i.Name, x.Branch, x.t.Type, x.t.ReferenceNumber, x.t.Quantity, x.t.UnitCost,
             x.t.Value, x.t.BalanceQuantity, x.t.WentNegative)).ToList();
@@ -89,8 +96,8 @@ public sealed class InventoryReports(AppDbContext db, ITenantContext context)
                     where p.Status == DocumentStatus.Posted && (context.AllBranches || context.AllowedBranchIds.Contains(p.BranchId))
                     select new { p, s, Branch = b.Name };
         if (f.BranchId is { } branch) query = query.Where(x => x.p.BranchId == branch);
-        if (f.From is { } from) query = query.Where(x => x.p.Date >= from.Date);
-        if (f.To is { } to) query = query.Where(x => x.p.Date < to.Date.AddDays(1));
+        if (f.FromUtc is { } from) query = query.Where(x => x.p.Date >= from);
+        if (f.ToExclusiveUtc is { } to) query = query.Where(x => x.p.Date < to);
         var rows = await query.OrderBy(x => x.p.Date).ThenBy(x => x.p.Number).Take(MaxRows).ToListAsync(ct);
         return rows.Select(x => new PurchaseRegisterRow(x.p.Date, x.p.Number, x.s.Name, x.s.TaxNumber, x.p.SupplierInvoiceNumber, x.Branch,
             x.p.TaxableTotal, x.p.TaxTotal, x.p.GrandTotal)).ToList();
