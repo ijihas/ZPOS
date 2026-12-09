@@ -24,9 +24,20 @@ export type LineDraft = {
 let keySeed = 0
 const nextKey = () => `l${++keySeed}`
 
-export function lineFromPick(item: ItemPick, defaultRate: number, taxed: boolean, unit?: string | null): LineDraft {
+/** Which price a new line starts at: the purchase price (purchase documents) or the selling price (sales). */
+export type PriceBasis = 'purchase' | 'selling'
+
+/** The selling price of one unit: the unit's own price for an alternate unit, else the base price × factor (as the server). */
+export function sellingRate(item: Pick<ItemPick, 'baseUnit' | 'sellingPrice' | 'units'>, unit: string) {
+  if (unit === item.baseUnit) return item.sellingPrice
+  const u = item.units.find((x) => x.unit === unit)
+  return u?.sellingPrice ?? item.sellingPrice * (u?.factor ?? 1)
+}
+
+export function lineFromPick(item: ItemPick, defaultRate: number, taxed: boolean, unit?: string | null, price: PriceBasis = 'purchase'): LineDraft {
   const u = unit ?? item.matchedUnit ?? item.baseUnit
   const factor = u === item.baseUnit ? 1 : (item.units.find((x) => x.unit === u)?.factor ?? 1)
+  const rate = price === 'selling' ? sellingRate(item, u) : item.purchasePrice * factor
   return {
     key: nextKey(),
     itemId: item.id,
@@ -38,7 +49,7 @@ export function lineFromPick(item: ItemPick, defaultRate: number, taxed: boolean
     unit: u,
     quantity: '1',
     freeQuantity: '',
-    rate: String(Math.round(item.purchasePrice * factor * 10000) / 10000),
+    rate: String(Math.round(rate * 10000) / 10000),
     discountKind: 'Percent',
     discountValue: '',
     taxRate: taxed ? String(item.taxRate ?? defaultRate) : '0',

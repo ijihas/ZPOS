@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { isApiError } from '@/shared/api/client'
 import { IconButton, useToast } from '@/shared/ui'
 import { lookupBarcode, type DiscountKind, type ItemPick } from '../api'
-import { estimate, lineFromPick, type LineDraft } from './purchaseLineDrafts'
+import { estimate, lineFromPick, type LineDraft, type PriceBasis } from './purchaseLineDrafts'
 import { useFormat } from './format'
 import { ItemPickerModal } from './ItemPickerModal'
 
@@ -24,9 +24,13 @@ type Props = {
   branchId: string | null
   /** Server field errors by line index, e.g. { 0: { quantity: "…" } }. */
   lineErrors?: Record<number, Record<string, string>>
+  /** The price new lines start at (sales invoices use the selling price). */
+  priceBy?: PriceBasis
+  /** Show stock available at the branch under each product (sales). */
+  showAvailable?: boolean
 }
 
-export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFreeQuantity, taxed, defaultRate, allowedRates, branchId, lineErrors }: Props) {
+export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFreeQuantity, taxed, defaultRate, allowedRates, branchId, lineErrors, priceBy = 'purchase', showAvailable }: Props) {
   const { t } = useTranslation('inventory')
   const toast = useToast()
   const f = useFormat()
@@ -44,7 +48,7 @@ export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFr
       const u = unit ?? pick.matchedUnit ?? pick.baseUnit
       const existing = next.find((l) => l.itemId === pick.id && l.unit === u && !l.purchaseOrderLineId)
       if (existing) next = next.map((l) => (l === existing ? { ...l, quantity: String(Number(l.quantity || 0) + 1) } : l))
-      else next.push(lineFromPick(pick, defaultRate, taxed, u))
+      else next.push(lineFromPick(pick, defaultRate, taxed, u, priceBy))
     }
     onChange(next)
   }
@@ -74,7 +78,7 @@ export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFr
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[920px] text-[13px]">
           <thead className="border-b border-line bg-gray-50/60 text-[11px] text-muted">
             <tr>
@@ -104,6 +108,11 @@ export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFr
                       {l.code}
                       {l.purchaseOrderLineId && ` · ${t('lines.fromOrder')}`}
                     </p>
+                    {showAvailable && !readOnly && (
+                      <p className={`text-[11px] ${l.available < Number(l.quantity || 0) * (l.unit === l.baseUnit ? 1 : (l.units.find((u) => u.unit === l.unit)?.factor ?? 1)) ? 'text-amber-700' : 'text-muted'}`}>
+                        {t('lines.available', { quantity: f.qty(l.available), unit: l.baseUnit })}
+                      </p>
+                    )}
                     {err.itemId && <p className="text-[11px] text-red-600">{err.itemId}</p>}
                   </td>
                   <td className="px-1 py-1.5">
@@ -259,7 +268,7 @@ export function PurchaseLinesGrid({ lines, onChange, readOnly, inclusive, showFr
       {lines.length > 0 && (
         <p className="flex items-center gap-1.5 border-t border-line px-3 py-2 text-[11px] text-muted">
           <MoreHorizontal size={13} aria-hidden="true" />
-          {t('lines.summary', {
+          {t(showFreeQuantity ? 'lines.summary' : 'lines.summaryNoFree', {
             items: lines.length,
             quantity: f.qty(lines.reduce((s, l) => s + Number(l.quantity || 0), 0)),
             free: f.qty(lines.reduce((s, l) => s + Number(l.freeQuantity || 0), 0)),

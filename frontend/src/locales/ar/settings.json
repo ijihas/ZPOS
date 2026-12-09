@@ -183,7 +183,8 @@
     "sync": "المزامنة دون اتصال",
     "laundry": "المغسلة",
     "inventory": "المخزون",
-    "accounts": "الحسابات"
+    "accounts": "الحسابات",
+    "sales": "المبيعات"
   },
   "permissions": {
     "branches.manage": "إدارة الفروع",
@@ -223,7 +224,9 @@
     "accounts.period.lock": "إقفال الفترات المحاسبية",
     "customers.credit_limit": "تحديد حدود ائتمان العملاء",
     "inventory.purchases.post": "ترحيل المشتريات والمرتجعات",
-    "inventory.reports.view": "عرض تقارير المخزون"
+    "inventory.reports.view": "عرض تقارير المخزون",
+    "sales.invoices.manage": "إنشاء فواتير المبيعات وتعديلها",
+    "sales.invoices.post": "ترحيل فواتير المبيعات واستلام الدفعات"
   },
   "modules": {
     "title": "التطبيقات",

@@ -36,7 +36,7 @@ public sealed record PostSalesInvoiceRequest(IReadOnlyList<SalesPaymentRequest>?
 public sealed record SalesLineResponse(
     Guid Id, int LineNo, Guid ItemId, string ItemCode, string ItemName, string? ItemNameAr, string? HsnSac, string Unit, decimal Factor,
     decimal Quantity, decimal Rate, DiscountKind? DiscountKind, decimal DiscountValue, decimal TaxRate, decimal Gross, decimal DiscountAmount,
-    decimal BillDiscountShare, decimal Taxable, decimal TaxAmount, decimal Total, decimal UnitCost, decimal Available);
+    decimal BillDiscountShare, decimal Taxable, decimal TaxAmount, decimal Total, decimal UnitCost, decimal Available, string BaseUnit);
 
 public sealed record SalesPaymentResponse(Guid PaymentMethodId, string MethodName, string MethodKind, decimal Amount, string? Reference);
 
@@ -377,7 +377,7 @@ public sealed class SalesInvoiceService(
                 var item = items.GetValueOrDefault(l.ItemId);
                 return new SalesLineResponse(l.Id, l.LineNo, l.ItemId, item?.Code ?? "?", item?.Name ?? "?", item?.NameAr, item?.HsnSac, l.Unit, l.Factor,
                     l.Quantity, l.Rate, l.DiscountKind, l.DiscountValue, l.TaxRate, l.Gross, l.DiscountAmount, l.BillDiscountShare, l.Taxable, l.TaxAmount,
-                    l.Total, l.UnitCost, available.GetValueOrDefault((s.BranchId, l.ItemId)));
+                    l.Total, l.UnitCost, available.GetValueOrDefault((s.BranchId, l.ItemId)), item?.BaseUnit ?? l.Unit);
             }).ToList(),
             s.Payments.OrderBy(p => p.CreatedAt).Select(p => new SalesPaymentResponse(p.PaymentMethodId, p.MethodName, p.MethodKind, p.Amount, p.Reference)).ToList(),
             summary, s.Subtotal, s.LineDiscountTotal, s.BillDiscountTotal, s.TaxableTotal, s.TaxTotal, s.GrandTotal, s.AmountPaid, s.BalanceDue,

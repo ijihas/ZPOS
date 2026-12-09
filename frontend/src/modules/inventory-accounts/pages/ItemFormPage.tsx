@@ -472,7 +472,7 @@ function ItemForm({ item }: { item?: Item }) {
               )}
             </div>
             {item && (
-              <div className="overflow-x-auto rounded-lg border border-line">
+              <div className="relative overflow-x-auto rounded-lg border border-line">
                 <table className="w-full text-[13px]">
                   <thead className="bg-gray-50/60">
                     <tr>

@@ -1,5 +1,6 @@
 // Routes of the Inventory & Accounts app (always on; mounted inside AppShell behind RequireModule). Inventory screens
-// (Phase 4): items, suppliers, purchases, stock and reports, each behind its permission. Accounts arrive in Phase 5.
+// (Phase 4): items, suppliers, purchases, stock and reports; sales invoices (Phase 4B); each behind its permission.
+// Accounts arrive in Phase 5.
 import { Navigate, type RouteObject } from 'react-router'
 import { RequirePermission } from '@/app/guards'
 
@@ -12,6 +13,12 @@ export const inventoryAccountsRoutes: RouteObject[] = [
     path: 'inventory',
     children: [
       { index: true, element: <Navigate to="items" replace /> },
+      guarded(['sales.invoices.manage'], [
+        { path: 'sales', ...page(() => import('./pages/SalesPage')) },
+        { path: 'sales/new', ...page(() => import('./pages/SalesInvoicePage')) },
+        { path: 'sales/:id', ...page(() => import('./pages/SalesInvoicePage')) },
+        { path: 'sales/:id/print', ...page(() => import('./pages/SalesInvoicePrintPage')) },
+      ]),
       guarded(['inventory.items.view'], [
         { path: 'items', ...page(() => import('./pages/ItemsPage')) },
       ]),

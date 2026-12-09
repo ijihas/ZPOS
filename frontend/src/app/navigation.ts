@@ -10,6 +10,7 @@ import {
   MapPin,
   Package,
   Percent,
+  Receipt,
   ReceiptText,
   Settings,
   ShieldCheck,
@@ -46,6 +47,7 @@ export const coreLinks: NavItem[] = [
 /** Sections of an application, shown under its sidebar entry while the user is inside it (key → shell.nav.<key>). */
 export const appSections: Record<string, NavItem[]> = {
   'inventory-accounts': [
+    { key: 'sales', to: '/inventory/sales', Icon: Receipt, anyOf: ['sales.invoices.manage'] },
     { key: 'items', to: '/inventory/items', Icon: Package, anyOf: ['inventory.items.view'] },
     { key: 'suppliers', to: '/inventory/suppliers', Icon: Truck, anyOf: ['inventory.purchases.manage'] },
     { key: 'purchases', to: '/inventory/purchases', Icon: ShoppingBag, anyOf: ['inventory.purchases.manage'] },

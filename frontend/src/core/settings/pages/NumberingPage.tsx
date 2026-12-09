@@ -46,7 +46,7 @@ export default function NumberingPage() {
         <p className="text-xs text-muted sm:pb-2">{startMonth === 1 ? t('numbering.calendarYear') : t('numbering.splitYear')}</p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line bg-white">
+      <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full min-w-[560px] text-[13px]">
           <thead className="border-b border-line bg-gray-50/60 text-[11px] text-muted">
             <tr>

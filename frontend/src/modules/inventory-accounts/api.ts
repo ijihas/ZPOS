@@ -365,7 +365,7 @@ export type PurchaseRegisterRow = {
   grandTotal: number
 }
 
-export type ReportKind = 'stock-on-hand' | 'valuation' | 'movement' | 'low-stock' | 'purchase-register'
+export type ReportKind = 'stock-on-hand' | 'valuation' | 'movement' | 'low-stock' | 'purchase-register' | 'sales-register'
 export type ReportFilters = { branchId?: string; categoryId?: string; itemId?: string; from?: string; to?: string; search?: string }
 
 // ---- Keys and helpers ------------------------------------------------------------------------------------------------
@@ -762,3 +762,155 @@ export function useReport<T>(kind: ReportKind, f: ReportFilters) {
 }
 
 export const reportCsvPath = (kind: ReportKind, f: ReportFilters) => `/inventory/reports/${kind}${qs({ ...f, format: 'csv' })}`
+
+// ---- Sales invoices (Phase 4B) -----------------------------------------------------------------------------------------
+
+export type SalesLineInput = { itemId: string; unit?: string; quantity: number; rate?: number; discount?: Discount | null; taxRate?: number | null }
+
+export type SalesLine = {
+  id: string
+  lineNo: number
+  itemId: string
+  itemCode: string
+  itemName: string
+  itemNameAr: string | null
+  hsnSac: string | null
+  unit: string
+  factor: number
+  quantity: number
+  rate: number
+  discountKind: DiscountKind | null
+  discountValue: number
+  taxRate: number
+  gross: number
+  discountAmount: number
+  billDiscountShare: number
+  taxable: number
+  taxAmount: number
+  total: number
+  unitCost: number
+  /** In the base unit, at the invoice's branch. */
+  available: number
+  baseUnit: string
+}
+
+export type SalesPayment = { paymentMethodId: string; methodName: string; methodKind: string; amount: number; reference: string | null }
+
+export type SalesTaxSummary = { rate: number; taxable: number; cgst: number; sgst: number; igst: number; vat: number; tax: number }
+
+export type SalesInvoice = {
+  id: string
+  number: string
+  status: DocumentStatus
+  branchId: string
+  branchName: string
+  date: string
+  customerId: string | null
+  customerName: string
+  customerPhone: string | null
+  customerTaxNumber: string | null
+  customerStateCode: string | null
+  pricesIncludeTax: boolean
+  interState: boolean
+  billDiscountKind: DiscountKind | null
+  billDiscountValue: number
+  notes: string | null
+  lines: SalesLine[]
+  payments: SalesPayment[]
+  taxSummary: SalesTaxSummary[]
+  subtotal: number
+  lineDiscountTotal: number
+  billDiscountTotal: number
+  taxableTotal: number
+  taxTotal: number
+  grandTotal: number
+  amountPaid: number
+  balanceDue: number
+  costTotal: number
+  postedAt: string | null
+  negativeStockItems: string[]
+}
+
+export type SaveSalesInvoice = {
+  customerId?: string | null
+  customerName?: string
+  date?: string
+  branchId?: string
+  pricesIncludeTax?: boolean
+  billDiscount?: Discount | null
+  notes?: string
+  lines: SalesLineInput[]
+}
+
+export type SalesInvoiceListItem = {
+  id: string
+  number: string
+  status: DocumentStatus
+  date: string
+  customerName: string
+  branchName: string
+  grandTotal: number
+  balanceDue: number
+}
+
+export type SalesRegisterRow = {
+  date: string
+  number: string
+  customerName: string
+  customerTaxNumber: string | null
+  branchName: string
+  taxableTotal: number
+  taxTotal: number
+  grandTotal: number
+  amountPaid: number
+  balanceDue: number
+  costTotal: number
+}
+
+export function useSalesInvoices(params: { search?: string; status?: DocumentStatus | ''; page: number }) {
+  const companyId = useCompanyId()
+  const query = qs({ search: params.search, status: params.status, page: params.page, pageSize: 25 })
+  return useQuery({
+    queryKey: ['inventory', companyId, 'sales-invoices', query],
+    queryFn: () => api.get<{ items: SalesInvoiceListItem[]; total: number; page: number; pageSize: number }>(`/inventory/sales-invoices${query}`),
+    enabled: !!companyId,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useSalesInvoice(id: string | undefined) {
+  const companyId = useCompanyId()
+  return useQuery({
+    queryKey: ['inventory', companyId, 'sales-invoice', id ?? ''],
+    queryFn: () => api.get<SalesInvoice>(`/inventory/sales-invoices/${id}`),
+    enabled: !!companyId && !!id,
+  })
+}
+
+export function useSaveSalesInvoice() {
+  const invalidate = useInvalidateInventory()
+  return useMutation({
+    mutationFn: ({ id, ...body }: SaveSalesInvoice & { id?: string }) =>
+      id ? api.put<SalesInvoice>(`/inventory/sales-invoices/${id}`, body) : api.post<SalesInvoice>('/inventory/sales-invoices', body),
+    onSuccess: invalidate,
+  })
+}
+
+export function usePostSalesInvoice() {
+  const queryClient = useQueryClient()
+  const companyId = useCompanyId()
+  return useMutation({
+    mutationFn: ({ id, payments }: { id: string; payments: { paymentMethodId: string; amount: number; reference?: string }[] }) =>
+      api.post<SalesInvoice>(`/inventory/sales-invoices/${id}/post`, { payments }),
+    // Stock and the customer's balance change too.
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: inventoryKeys.all(companyId) }),
+      queryClient.invalidateQueries({ queryKey: ['customers', companyId] }),
+    ]),
+  })
+}
+
+export function useDeleteSalesInvoice() {
+  const invalidate = useInvalidateInventory()
+  return useMutation({ mutationFn: (id: string) => api.delete<void>(`/inventory/sales-invoices/${id}`), onSuccess: invalidate })
+}

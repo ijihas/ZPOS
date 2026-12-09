@@ -115,13 +115,13 @@ export function UnableToPostDialog({ problems, onClose }: { problems: string[]; 
   )
 }
 
-export function PostedDialog({ open, title, facts, note, onClose, actions }: { open: boolean; title: string; facts: Fact[]; note: string; onClose: () => void; actions?: React.ReactNode }) {
+export function PostedDialog({ open, title, facts, note, onClose, actions, message }: { open: boolean; title: string; facts: Fact[]; note: string; onClose: () => void; actions?: React.ReactNode; message?: string }) {
   const { t } = useTranslation('inventory')
   return (
     <Modal open={open} title={title} onClose={onClose} footer={actions ?? <Button onClick={onClose}>{t('post.done')}</Button>}>
       <p className="flex items-center gap-2 font-medium text-emerald-700">
         <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
-        {t('post.postedOk')}
+        {message ?? t('post.postedOk')}
       </p>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-gray-50 p-3 text-[13px]">
         {facts.map((f) => (

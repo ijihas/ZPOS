@@ -140,7 +140,8 @@
       "suppliers": "Suppliers",
       "purchases": "Purchases",
       "stock": "Stock",
-      "inventoryReports": "Reports"
+      "inventoryReports": "Reports",
+      "sales": "Sales"
     }
   }
 }

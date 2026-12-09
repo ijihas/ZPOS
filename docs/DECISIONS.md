@@ -440,3 +440,32 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
   - `IgnoreQueryFilters()` is used only on a query with its own explicit `TenantId == context.TenantId` condition (for example, to read soft-deleted rows), and never inside a join.
   - Reports rely on the normal filters.
 - **Consequences:** reviews should check every `IgnoreQueryFilters()` for an explicit tenant condition.
+
+## D-042: Sales invoices live in Inventory & Accounts until POS sales arrive
+- **Date / phase:** 10 Dec 2026, Phase 4B (added on request between Phases 4 and 5).
+- **Context:** the spec has back-office sales in Accounts (Phase 5) and counter sales in Retail POS (Phase 7). Users needed to sell stock now.
+- **Decision:**
+  - Sales invoices are a document of the Inventory & Accounts module (schema `sales`). Numbers use the existing `sales.invoice` numbering rule.
+  - Draft → post, like purchase invoices. Posting is idempotent (atomic claim), takes stock out at the branch's average cost (stock may go below zero, with a warning, as in Phase 4), stores the cost on each line, records the payments and writes `SalesInvoicePosted` to the outbox for Accounts.
+  - Prices start at the item's selling price (an alternate unit's own price, else base price × factor). The server recalculates every amount with the tax engine.
+  - Posted invoices are read-only; cancelling and credit notes come with Accounts.
+- **Consequences:** Phase 5 consumes `SalesInvoicePosted` for the sales journal and receivables. Retail POS (Phase 7) should reuse the same posting rules rather than add a second sales path.
+
+## D-043: The unpaid rest of a sale is the customer's credit
+- **Date / phase:** 10 Dec 2026, Phase 4B.
+- **Decision:**
+  - Payments are chosen from active payment methods except `Credit`; their total cannot exceed the invoice. Cash can be over-tendered on screen; the change is taken off before posting.
+  - Whatever is unpaid is charged to the customer's account through `ICustomerLedger.ChargeAsync` (an atomic balance increment in the same transaction), after `CheckCreditAsync` passes the credit limit.
+  - A walk-in buyer (no saved customer) must pay in full (`sales.walk_in_must_pay`).
+- **Consequences:** customer receipts and the receivables ledger are Phase 5. The customer balance then becomes a read model of that ledger, as with suppliers (D-039).
+
+## D-044: The role's discount limit is enforced by the server
+- **Date / phase:** 10 Dec 2026, Phase 4B.
+- **Decision:**
+  - `IUserDiscountLimit` (SharedKernel) gives the signed-in user's `MaxDiscountPercent` from their role (Owner: 100). Identity implements it, so modules never reference Identity.
+  - On save and post, each line discount and the bill discount, as a percent of the amount they apply to, must be within the limit; otherwise `validation.discount_over_limit` with the limit in the error args.
+- **Consequences:** the POS (Phase 7) uses the same check. A manager-override flow (PIN) is not built.
+
+## D-045: Sales permissions
+- **Date / phase:** 10 Dec 2026, Phase 4B.
+- **Decision:** `sales.invoices.manage` (create, edit and delete drafts) and `sales.invoices.post` (post and take payment), group "sales", granted to Manager and Cashier. The migration `Phase4bSalesInvoices` grants them to existing roles. The sales register is part of the inventory reports (`inventory.reports.view`).

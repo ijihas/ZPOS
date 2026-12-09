@@ -88,7 +88,7 @@ function OnHand() {
         <span className="text-xs text-muted sm:ms-auto">{t('stock.totalValue', { value: f.money(total) })}</span>
       </div>
       {report.isError && <div className="p-3"><FormError message={errorMessage(t, report.error)} /></div>}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] text-[13px]">
           <thead className="border-b border-line bg-gray-50/60">
             <tr>

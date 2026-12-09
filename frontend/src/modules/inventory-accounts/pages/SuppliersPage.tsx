@@ -55,7 +55,7 @@ export default function SuppliersPage() {
       {suppliers.isSuccess && suppliers.data.length === 0 && !debounced ? (
         <EmptyState icon={Truck} title={t('suppliers.empty')} body={t('suppliers.emptyBody')} action={<Button onClick={() => setEditing('new')}>{t('suppliers.add')}</Button>} />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-white">
+        <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
           <table className="w-full min-w-[680px] text-[13px]">
             <thead className="border-b border-line bg-gray-50/60">
               <tr>

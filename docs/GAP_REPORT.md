@@ -367,3 +367,35 @@ Spec v2 (`docs/PRODUCT_SPEC.md`) and the Figma screens changed the sign-up flow 
   - Server-side PDF.
   - Bulk item import (only opening stock is importable).
   - Lazy-loading translation namespaces: the main bundle is now about 540 kB unzipped.
+
+## Phase 4B — Sales invoices (10 Dec 2026)
+- **Added on request** between Inventory (Phase 4) and Accounts (Phase 5); the prompt is in docs/BUILD_PROMPTS.md (D-042).
+- **Backend:**
+  - Schema `sales`: `sales_invoices`, `sales_invoice_lines`, `sales_invoice_payments` (migration `Phase4bSalesInvoices`, which also grants the new permissions to existing Manager and Cashier roles).
+  - `/api/inventory/sales-invoices`: list (search, status, paged), get, create, update and delete drafts, and `{id}/post` with payments.
+  - Walk-in or saved customer (GSTIN/state decide CGST+SGST or IGST); selling prices; line and bill discounts within the role's limit (D-044); tax-inclusive or exclusive.
+  - Posting: payments (split, no Credit method, not more than the total), the rest on the customer's account within the credit limit, walk-in pays in full (D-043); stock out at average cost with the cost kept per line; `SalesInvoicePosted` to the outbox; audit entry.
+  - Sales register report (`reports/sales-register`, CSV too).
+  - Line responses carry the item's base unit, so reopened drafts keep their unit choices.
+- **Frontend:** a Sales section in Inventory & Accounts:
+  - invoice list;
+  - invoice editor reusing the purchase line grid at selling prices, with the stock available per line;
+  - customer picker with walk-in;
+  - bill discount and live totals;
+  - payment dialog with split methods, reference, change and the rest on account;
+  - "Posted" dialog;
+  - printable A4 tax invoice with the per-rate tax summary (CGST/SGST, IGST or VAT);
+  - sales register on the reports page.
+  - All strings are in en and ar.
+- **Fixed on the way (from Phase 4):**
+  - The "Unable to post" list never matched line errors (a regex had lost its escapes).
+  - On phones, tables' hidden "Actions" labels escaped their scroll boxes and widened the whole page (items 733 px, invoices 918 px on a 375 px screen). Table scroll wrappers are now positioned.
+- **Verified:**
+  - `dotnet build`; `dotnet test`: 167 unit and 95 integration tests. The 7 new tests cover totals and selling prices, walk-in rules, the discount limit, overpayment, the credit limit and balance, stock at average cost and idempotent posting.
+  - `npm run build` and oxlint pass.
+  - Headless-Edge walk on the seeded UAE company: walk-in invoice with a 5% bill discount (estimate matched the server, AED 19.45) → cash over-tendered with change → posted → A4 print; a walk-in short payment is blocked; saved customer with cash + bank transfer split and the rest on account; list, sales register with totals, Arabic RTL and 375 px. No console errors.
+- **Not done / open:**
+  - Cancelling posted invoices, credit notes and sales returns; customer receipts (Phase 5).
+  - A manager override for discounts above the limit.
+  - Server-side PDF and emailing the invoice.
+  - Quotations and sales orders.

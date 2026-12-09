@@ -1,5 +1,5 @@
 // Inventory reports (spec 5.12): stock on hand, stock valuation by category, stock movement (the ledger with running
-// balance), low stock / reorder and the purchase register. Filter, download as CSV, or print (save as PDF from the
+// balance), low stock / reorder, the purchase register and the sales register (Phase 4B). Filter, download as CSV, or print (save as PDF from the
 // browser's print dialog; the shell is hidden when printing).
 import { Download, Printer } from 'lucide-react'
 import { useState } from 'react'
@@ -18,6 +18,7 @@ import {
   type PurchaseRegisterRow,
   type ReportFilters,
   type ReportKind,
+  type SalesRegisterRow,
   type StockOnHandRow,
   type ValuationRow,
 } from '../api'
@@ -25,7 +26,7 @@ import { StatusPill } from '../components/common'
 import { tdClass, thClass, today, useFormat } from '../components/format'
 import { SkeletonRows } from '../components/SimpleTable'
 
-const KINDS: ReportKind[] = ['stock-on-hand', 'valuation', 'movement', 'low-stock', 'purchase-register']
+const KINDS: ReportKind[] = ['stock-on-hand', 'valuation', 'movement', 'low-stock', 'purchase-register', 'sales-register']
 const monthStart = () => today().slice(0, 8) + '01'
 
 type Column<T> = { label: string; value: (r: T) => React.ReactNode; end?: boolean; total?: (rows: T[]) => string }
@@ -40,7 +41,7 @@ export default function ReportsPage() {
   const [params, setParams] = useSearchParams()
   const kind = (KINDS.includes(params.get('report') as ReportKind) ? params.get('report') : 'stock-on-hand') as ReportKind
   const [filters, setFilters] = useState<ReportFilters>({ from: monthStart(), to: today() })
-  const dated = kind === 'movement' || kind === 'purchase-register'
+  const dated = kind === 'movement' || kind === 'purchase-register' || kind === 'sales-register'
   const active: ReportFilters = {
     branchId: filters.branchId || undefined,
     categoryId: kind === 'stock-on-hand' || kind === 'valuation' || kind === 'low-stock' ? filters.categoryId || undefined : undefined,
@@ -91,6 +92,17 @@ export default function ReportsPage() {
       { label: t('totals.taxable'), value: (r: PurchaseRegisterRow) => f.money(r.taxableTotal), end: true, total: (rs: PurchaseRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.taxableTotal, 0)) },
       { label: t('reports.tax'), value: (r: PurchaseRegisterRow) => f.money(r.taxTotal), end: true, total: (rs: PurchaseRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.taxTotal, 0)) },
       { label: t('purchases.total'), value: (r: PurchaseRegisterRow) => f.money(r.grandTotal), end: true, total: (rs: PurchaseRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.grandTotal, 0)) },
+    ] as Column<never>[],
+    'sales-register': [
+      { label: t('purchases.date'), value: (r: SalesRegisterRow) => f.date(r.date) },
+      { label: t('purchases.number'), value: (r: SalesRegisterRow) => <span dir="ltr">{r.number}</span> },
+      { label: t('sales.customer'), value: (r: SalesRegisterRow) => r.customerName },
+      { label: t('reports.customerTaxNo'), value: (r: SalesRegisterRow) => <span dir="ltr">{r.customerTaxNumber ?? '—'}</span> },
+      { label: t('stock.branch'), value: (r: SalesRegisterRow) => r.branchName },
+      { label: t('totals.taxable'), value: (r: SalesRegisterRow) => f.money(r.taxableTotal), end: true, total: (rs: SalesRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.taxableTotal, 0)) },
+      { label: t('reports.tax'), value: (r: SalesRegisterRow) => f.money(r.taxTotal), end: true, total: (rs: SalesRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.taxTotal, 0)) },
+      { label: t('purchases.total'), value: (r: SalesRegisterRow) => f.money(r.grandTotal), end: true, total: (rs: SalesRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.grandTotal, 0)) },
+      { label: t('sales.balanceDue'), value: (r: SalesRegisterRow) => f.money(r.balanceDue), end: true, total: (rs: SalesRegisterRow[]) => f.money(rs.reduce((s, r) => s + r.balanceDue, 0)) },
     ] as Column<never>[],
   }
   const cols = columns[kind]
@@ -157,7 +169,7 @@ export default function ReportsPage() {
       </div>
 
       {report.isError && <FormError message={errorMessage(t, report.error)} />}
-      <div className="overflow-x-auto rounded-xl border border-line bg-white print:border-0">
+      <div className="relative overflow-x-auto rounded-xl border border-line bg-white print:border-0">
         <table className="w-full min-w-[640px] text-[13px] print:min-w-0 print:text-[11px]">
           <thead className="border-b border-line bg-gray-50/60">
             <tr>

@@ -53,7 +53,8 @@ In Development the API seeds these accounts at startup (`Seed` section of `appse
 - `GET /api/modules/catalogue`: every app, for a signed-in user with no company yet.
 - Settings (Phase 3): `/api/settings/profile`, `/logo`, `/tax`, `/receipt`, `/numbering`, `/payment-methods`, `/india-states`; `POST /api/tax/calculate`; `PUT /api/roles/{id}/discount`.
 - Customers (Phase 3): `/api/customers` (search, `lookup?phone=`, `tags`, `{id}`, `{id}/credit`, `{id}/credit-limit`).
-- Inventory (Phase 4): `/api/inventory/items` (+ `search`, `lookup?barcode=`, `units`, `{id}/image`), `categories`, `brands`, `suppliers`, `purchase-orders` (+ `{id}/status`, `{id}/open-lines`), `purchase-invoices` (+ `{id}/post`, `duplicate-check`), `purchase-returns` (+ `{id}/post`), `transfers`, `adjustments` (+ `{id}/post`), `opening-stock`, `attachments`, `reports/{stock-on-hand|valuation|movement|low-stock|purchase-register}` (`?format=csv`).
+- Inventory (Phase 4): `/api/inventory/items` (+ `search`, `lookup?barcode=`, `units`, `{id}/image`), `categories`, `brands`, `suppliers`, `purchase-orders` (+ `{id}/status`, `{id}/open-lines`), `purchase-invoices` (+ `{id}/post`, `duplicate-check`), `purchase-returns` (+ `{id}/post`), `transfers`, `adjustments` (+ `{id}/post`), `opening-stock`, `attachments`, `reports/{stock-on-hand|valuation|movement|low-stock|purchase-register|sales-register}` (`?format=csv`).
+- Sales (Phase 4B): `/api/inventory/sales-invoices` (+ `{id}/post` with payments).
 - Platform admin: `/api/admin/companies`, `/api/admin/stats`, `/api/admin/plans`.
 
 A login returns a user access token in the body and the refresh token in an httpOnly cookie (`possaas_rt`, path `/api/auth`); `refresh` and `logout` read that cookie. Call `select-company` to get a company token (needed by everything under "Company admin").

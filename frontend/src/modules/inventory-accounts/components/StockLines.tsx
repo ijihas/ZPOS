@@ -47,7 +47,7 @@ export function StockLinesGrid({ lines, onChange, readOnly, branchId, mode }: Pr
 
   return (
     <div>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[640px] text-[13px]">
           <thead className="border-b border-line bg-gray-50/60 text-[11px] text-muted">
             <tr>

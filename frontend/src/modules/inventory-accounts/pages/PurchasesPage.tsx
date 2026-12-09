@@ -103,7 +103,7 @@ function InvoiceList() {
             action={<Button onClick={() => navigate('/inventory/purchases/invoices/new')}>{t('purchases.new.invoices')}</Button>} />
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] text-[13px]">
             <thead className="border-b border-line bg-gray-50/60">
               <tr>

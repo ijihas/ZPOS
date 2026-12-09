@@ -156,7 +156,8 @@
       "suppliers": "الموردون",
       "purchases": "المشتريات",
       "stock": "المخزون",
-      "inventoryReports": "التقارير"
+      "inventoryReports": "التقارير",
+      "sales": "المبيعات"
     }
   }
 }
