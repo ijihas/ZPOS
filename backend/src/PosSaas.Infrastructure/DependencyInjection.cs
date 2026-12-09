@@ -11,6 +11,7 @@ using PosSaas.Infrastructure.Storage;
 using PosSaas.Infrastructure.Tenancy;
 using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Auditing;
+using PosSaas.SharedKernel.Events;
 using PosSaas.SharedKernel.Storage;
 
 namespace PosSaas.Infrastructure;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IAuditLog, AuditLog>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddScoped<IEventOutbox, EventOutbox>();
 
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddSingleton<ITokenService, JwtTokenService>();

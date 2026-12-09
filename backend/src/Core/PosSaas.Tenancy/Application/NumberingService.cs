@@ -128,7 +128,13 @@ public sealed class NumberingService(AppDbContext db, ITenantContext context, Do
     }
 
     private static NumberingRule RuleOrDefault(Dictionary<string, NumberingRule> rules, DocumentTypeDefinition type) =>
-        rules.GetValueOrDefault(type.Key) ?? new NumberingRule { DocumentType = type.Key, Prefix = type.DefaultPrefix };
+        rules.GetValueOrDefault(type.Key) ?? new NumberingRule
+        {
+            DocumentType = type.Key,
+            Prefix = type.DefaultPrefix,
+            IncludeBranchCode = type.IncludeBranchCode,
+            IncludeFinancialYear = type.IncludeFinancialYear,
+        };
 
     private static NumberingRuleResponse ToResponse(NumberingRule r, CompanySettings s, string branchCode, string year) => new(
         r.DocumentType, r.Prefix, r.Padding, r.IncludeBranchCode, r.IncludeFinancialYear, s.FinancialYearStartMonth, year, branchCode,

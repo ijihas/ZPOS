@@ -49,4 +49,17 @@ public static class AuditActions
     public const string CustomerUpdated = "customer.updated";
     public const string CustomerDeleted = "customer.deleted";
     public const string CustomerCreditLimitChanged = "customer.credit_limit_changed";
+    public const string ItemCreated = "item.created";
+    public const string ItemUpdated = "item.updated";
+    public const string ItemDeleted = "item.deleted";
+    public const string SupplierCreated = "supplier.created";
+    public const string SupplierUpdated = "supplier.updated";
+    public const string SupplierDeleted = "supplier.deleted";
+    public const string PurchaseOrderStatusChanged = "purchase_order.status_changed";
+    public const string PurchasePosted = "purchase.posted";
+    public const string PurchaseDraftDeleted = "purchase.draft_deleted";
+    public const string PurchaseReturnPosted = "purchase_return.posted";
+    public const string StockTransferPosted = "stock.transfer_posted";
+    public const string StockAdjustmentPosted = "stock.adjustment_posted";
+    public const string OpeningStockRecorded = "stock.opening_recorded";
 }

@@ -8,6 +8,11 @@ public static class InventoryAccountsPermissions
     public const string ItemsView = "inventory.items.view";
     public const string ItemsManage = "inventory.items.manage";
     public const string PurchasesManage = "inventory.purchases.manage";
+
+    /// <summary>Post purchase invoices and returns (stock and supplier balances change); drafts only need PurchasesManage.</summary>
+    public const string PurchasesPost = "inventory.purchases.post";
+
+    public const string ReportsView = "inventory.reports.view";
     public const string StockAdjust = "inventory.stock.adjust";
     public const string StockTransfer = "inventory.stock.transfer";
     public const string AccountsView = "accounts.view";
@@ -20,6 +25,8 @@ public static class InventoryAccountsPermissions
         new(ItemsView, "inventory", [SystemRole.Manager, SystemRole.Cashier, SystemRole.Staff]),
         new(ItemsManage, "inventory", [SystemRole.Manager]),
         new(PurchasesManage, "inventory", [SystemRole.Manager]),
+        new(PurchasesPost, "inventory", [SystemRole.Manager]),
+        new(ReportsView, "inventory", [SystemRole.Manager]),
         new(StockAdjust, "inventory", [SystemRole.Manager]),
         new(StockTransfer, "inventory", [SystemRole.Manager]),
         new(AccountsView, "accounts", [SystemRole.Manager]),

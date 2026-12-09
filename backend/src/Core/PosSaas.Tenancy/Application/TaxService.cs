@@ -28,6 +28,18 @@ public sealed class TaxService(AppDbContext db, ITenantContext context)
         return ContextFor(company, settings, customerStateCode, customerTaxNumber);
     }
 
+    /// <summary>
+    /// The rules for a document with another party (a supplier's or customer's state / GSTIN), with the document's own
+    /// inclusive/exclusive choice, and the company's default rate for lines without one.
+    /// </summary>
+    public async Task<(TaxContext Context, decimal DefaultRate)> DocumentContextAsync(
+        string? partyStateCode, string? partyTaxNumber, bool pricesIncludeTax, CancellationToken ct)
+    {
+        var (company, settings) = await LoadAsync(ct);
+        var context = ContextFor(company, settings, partyStateCode, partyTaxNumber) with { PricesIncludeTax = pricesIncludeTax };
+        return (context, settings.DefaultTaxRate);
+    }
+
     public async Task<Result<TaxCalculationResponse>> CalculateAsync(TaxCalculationRequest request, CancellationToken ct)
     {
         var (company, settings) = await LoadAsync(ct);

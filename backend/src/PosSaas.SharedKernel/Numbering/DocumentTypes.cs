@@ -6,7 +6,9 @@ namespace PosSaas.SharedKernel.Numbering;
 
 /// <param name="Key">"area.document", e.g. "laundry.order"; the UI translates it (numbering.types.&lt;key&gt;).</param>
 /// <param name="DefaultPrefix">Prefix until the company changes it, e.g. "LD" → LD-BR1-2627-000123.</param>
-public sealed record DocumentTypeDefinition(string Key, string DefaultPrefix);
+/// <param name="IncludeBranchCode">Default for the branch part (master codes such as PRD-000001 leave it out).</param>
+/// <param name="IncludeFinancialYear">Default for the year part.</param>
+public sealed record DocumentTypeDefinition(string Key, string DefaultPrefix, bool IncludeBranchCode = true, bool IncludeFinancialYear = true);
 
 /// <summary>Registered by each module; the numbering service merges all sources.</summary>
 public sealed record DocumentTypeSource(IReadOnlyList<DocumentTypeDefinition> Types);
