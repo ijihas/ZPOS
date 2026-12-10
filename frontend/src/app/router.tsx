@@ -18,15 +18,24 @@ export const router = createBrowserRouter([
   { path: '/login', ...page(() => import('@/core/auth')) },
   // Application Launcher (full-width, own top bar) and per-app placeholder pages.
   { path: '/', ...page(() => import('@/core/dashboard/ApplicationLauncherPage')) },
+  { path: '/apps/van-sales', ...page(() => import('@/core/apps/VanSalesDashboardPage')) },
   { path: '/apps/:key', ...page(() => import('@/core/apps/AppPlaceholderPage')) },
   {
     // Back-office pages share the sidebar layout (pathless layout route).
     Component: AdminLayout,
     children: [
       { path: 'catalog', ...page(() => import('@/core/catalog')) },
+      { path: 'accounts', ...page(() => import('@/core/accounts')) },
+      { path: 'sales/invoices', ...page(() => import('@/core/sales/SalesInvoiceListPage')) },
+      { path: 'sales/invoices/new', ...page(() => import('@/core/sales/SalesInvoicePage')) },
+      { path: 'purchases/invoices', ...page(() => import('@/core/purchases/PurchaseInvoiceListPage')) },
+      { path: 'purchases/invoices/new', ...page(() => import('@/core/purchases/PurchaseInvoicePage')) },
       { path: 'customers', ...page(() => import('@/core/customers')) },
       { path: 'orders', ...page(() => import('@/core/orders')) },
       { path: 'reports', ...page(() => import('@/core/reports')) },
+      { path: 'reports/sales', ...page(() => import('@/core/reports/SalesReportPage')) },
+      { path: 'tools/barcode-designer', ...page(() => import('@/core/tools/BarcodeDesignerPage')) },
+      { path: 'tools/invoice-settings', ...page(() => import('@/core/tools/InvoiceSettingsPage')) },
       { path: 'settings', ...page(() => import('@/core/settings')) },
       ...laundryRoutes,
       ...supermarketRoutes,

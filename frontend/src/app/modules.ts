@@ -9,7 +9,7 @@ export type InstalledModule = {
 
 export const installedModules: InstalledModule[] = [
   { key: 'laundry', name: 'Laundry', description: 'Tickets, garment tracking and delivery.', path: '/laundry', kind: 'shop' },
-  { key: 'supermarket', name: 'Supermarket', description: 'Barcode checkout and stock.', path: '/supermarket', kind: 'shop' },
+  { key: 'supermarket', name: 'Inventory & Accounting', description: 'Manage inventory, stock and accounting operations.', path: '/supermarket', kind: 'shop' },
   { key: 'restaurant', name: 'Restaurant', description: 'Tables, waiters and kitchen tickets.', path: '/restaurant', kind: 'shop' },
   { key: 'zoho-crm', name: 'Zoho CRM', description: 'Sync customers to Zoho CRM.', path: '/integrations/zoho-crm', kind: 'integration' },
 ]

@@ -1,6 +1,6 @@
 // "Choose a Company" card: picker + actions, then the selected company's summary row.
 import { motion } from 'framer-motion'
-import { Plus, Users } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Skeleton, StatusBadge } from '@/shared/ui'
@@ -25,7 +25,7 @@ export function CompanyCard({ companies, selected, loading, onSelect, onOpen, on
   return (
     <motion.section {...fadeUp(1)} aria-labelledby={titleId} className="rounded-xl border border-line bg-white">
       <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-        <h2 id={titleId} className="text-[15px] font-semibold text-ink">
+        <h2 id={titleId} className="text-[13px] font-semibold text-ink">
           {t('company.title')}
         </h2>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -54,6 +54,7 @@ function CompanyRow({ company }: { company: Company }) {
     { label: t('company.businessType'), value: t(`businessTypes.${company.businessType}`) },
     { label: t('company.plan'), value: t(`plans.${company.plan}`) },
     { label: t('company.activeApps'), value: String(company.activeAppCount) },
+    { label: t('company.activeUsers'), value: String(company.activeUserCount) },
   ]
 
   return (
@@ -61,30 +62,21 @@ function CompanyRow({ company }: { company: Company }) {
       <div className="flex min-w-0 items-center gap-3 xl:w-72 xl:shrink-0">
         <CompanyLogo company={company} />
         <div className="min-w-0">
-          <p className="truncate text-lg font-semibold text-ink">{company.name}</p>
-          <p className="text-xs text-muted">{t('company.code', { code: company.code })}</p>
+          <p className="truncate text-base font-semibold text-ink">{company.name}</p>
+          <p className="text-[11px] text-muted">{t('company.code', { code: company.code })}</p>
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:flex xl:gap-0">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 xl:flex xl:gap-0">
         {facts.map((fact) => (
-          <div key={fact.label} className="xl:border-s xl:border-line xl:px-6">
-            <dt className="text-[11px] text-muted">{fact.label}</dt>
-            <dd className="mt-0.5 text-[13px] text-ink">{fact.value}</dd>
+          <div key={fact.label} className="min-w-0 xl:border-s xl:border-line xl:px-4">
+            <dt className="text-[10px] text-muted">{fact.label}</dt>
+            <dd className="mt-0.5 text-xs text-ink">{fact.value}</dd>
           </div>
         ))}
       </dl>
 
       <div className="flex flex-wrap items-center gap-3 xl:ms-auto">
-        <button
-          type="button"
-          className="focus-ring inline-flex h-8 items-center gap-1.5 rounded-lg border border-line px-3 text-[13px] text-ink transition-colors hover:bg-gray-50"
-        >
-          <Users size={14} strokeWidth={1.75} aria-hidden="true" className="text-muted" />
-          <span>
-            <strong className="font-semibold">{company.activeUserCount}</strong> {t('company.activeUsers')}
-          </span>
-        </button>
         <StatusBadge tone={company.status === 'Active' ? 'success' : 'warning'} label={t(`status.${company.status}`)} />
       </div>
     </div>

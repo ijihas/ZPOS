@@ -93,7 +93,7 @@ export function CompanySelect({ companies, selectedId, onSelect, disabled }: Pro
         }}
         onClick={openList}
         onKeyDown={onKeyDown}
-        className="h-9 w-full rounded-lg border border-line bg-white ps-9 pe-9 text-[13px] text-ink placeholder:text-muted transition-colors hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-gray-50"
+        className="h-9 w-full rounded-lg border border-line bg-white ps-9 pe-9 text-xs text-ink placeholder:text-muted transition-colors hover:border-gray-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-gray-50"
       />
       <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted" />
 
@@ -104,7 +104,7 @@ export function CompanySelect({ companies, selectedId, onSelect, disabled }: Pro
           aria-label={t('company.selectLabel')}
           className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-auto rounded-lg border border-line bg-white py-1 shadow-lg"
         >
-          {filtered.length === 0 && <li className="px-3 py-2 text-[13px] text-muted">{t('company.noMatches')}</li>}
+          {filtered.length === 0 && <li className="px-3 py-2 text-xs text-muted">{t('company.noMatches')}</li>}
           {filtered.map((company, i) => (
             <li
               key={company.id}
@@ -114,7 +114,7 @@ export function CompanySelect({ companies, selectedId, onSelect, disabled }: Pro
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => choose(company)}
               onPointerMove={() => setActive(i)}
-              className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-[13px] ${i === active ? 'bg-gray-100' : ''}`}
+              className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-xs ${i === active ? 'bg-gray-100' : ''}`}
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-ink">{company.name}</span>
