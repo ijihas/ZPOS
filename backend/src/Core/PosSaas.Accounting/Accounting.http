@@ -1,0 +1,218 @@
+@baseUrl = http://localhost:5045/api
+@token = replace-with-a-company-scoped-bearer-token
+@groupId = replace-with-account-group-id
+@parentGroupId = replace-with-parent-group-id
+@accountId = replace-with-ledger-account-id
+@journalId = replace-with-journal-id
+@branchId = replace-with-branch-id
+@financialYearId = replace-with-financial-year-id
+
+### Get account groups
+GET {{baseUrl}}/account-groups
+Authorization: Bearer {{token}}
+
+### Search and page account groups, preserving parent paths
+GET {{baseUrl}}/account-groups/page?search=assets&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Suggest the next account group code
+GET {{baseUrl}}/account-groups/next-code?parentGroupId={{parentGroupId}}&name=Other%20Current%20Assets
+Authorization: Bearer {{token}}
+
+### Read an account group
+GET {{baseUrl}}/account-groups/{{groupId}}
+Authorization: Bearer {{token}}
+
+### Create an account group
+POST {{baseUrl}}/account-groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "",
+  "name": "Other Current Assets",
+  "parentGroupId": "{{parentGroupId}}",
+  "classification": "Asset",
+  "allowsPosting": true,
+  "codePrefix": "",
+  "ledgerNumberWidth": 2,
+  "ledgerNumberStep": 1,
+  "isActive": true
+}
+
+### Update an account group
+PUT {{baseUrl}}/account-groups/{{groupId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Other Current Assets",
+  "parentGroupId": "{{parentGroupId}}",
+  "classification": "Asset",
+  "allowsPosting": true,
+  "isActive": true,
+  "codePrefix": "14",
+  "ledgerNumberWidth": 2,
+  "ledgerNumberStep": 1
+}
+
+### Deactivate an account group
+POST {{baseUrl}}/account-groups/{{groupId}}/deactivate
+Authorization: Bearer {{token}}
+
+### Search and page ledger accounts
+GET {{baseUrl}}/accounts?search=cash&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### Suggest the next account code
+GET {{baseUrl}}/accounts/next-code?accountGroupId={{groupId}}
+Authorization: Bearer {{token}}
+
+### Create a ledger account (empty code requests auto-generation)
+POST {{baseUrl}}/accounts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "",
+  "name": "Cash Drawer 2",
+  "accountGroupId": "{{groupId}}",
+  "isActive": true,
+  "description": "Front counter"
+}
+
+### Read a ledger account
+GET {{baseUrl}}/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+
+### Update a ledger account
+PUT {{baseUrl}}/accounts/{{accountId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "1499",
+  "name": "Cash Drawer 2",
+  "accountGroupId": "{{groupId}}",
+  "isActive": true,
+  "description": "Front counter"
+}
+
+### Read ledger audit history
+GET {{baseUrl}}/accounts/{{accountId}}/audit
+Authorization: Bearer {{token}}
+
+### Deactivate a ledger account
+POST {{baseUrl}}/accounts/{{accountId}}/deactivate
+Authorization: Bearer {{token}}
+
+### Export filtered accounts as CSV
+GET {{baseUrl}}/accounts/export?type=Asset&isActive=true
+Authorization: Bearer {{token}}
+
+### Preview an account import
+POST {{baseUrl}}/accounts/import/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+[
+  {
+    "rowNumber": 2,
+    "code": "1498",
+    "name": "Petty Cash - Annex",
+    "parentGroup": "CASH_BANK",
+    "ledgerType": "Asset",
+    "activeStatus": "Active"
+  }
+]
+
+### Import validated accounts
+POST {{baseUrl}}/accounts/import
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+[
+  {
+    "rowNumber": 2,
+    "code": "1498",
+    "name": "Petty Cash - Annex",
+    "parentGroup": "CASH_BANK",
+    "ledgerType": "Asset",
+    "activeStatus": "Active"
+  }
+]
+
+### List journal entries
+GET {{baseUrl}}/journals?page=1&pageSize=10&status=Draft
+Authorization: Bearer {{token}}
+
+### Create a journal draft
+POST {{baseUrl}}/journals
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "entryDate": "2026-01-15",
+  "branchId": "{{branchId}}",
+  "financialYearId": "{{financialYearId}}",
+  "description": "Opening balance",
+  "sourceModule": null,
+  "sourceReference": null,
+  "lines": [
+    { "ledgerAccountId": "{{accountId}}", "description": "Cash", "debit": 100.0000, "credit": 0 },
+    { "ledgerAccountId": "{{accountId}}", "description": "Opening equity", "debit": 0, "credit": 100.0000 }
+  ]
+}
+
+### Read a journal
+GET {{baseUrl}}/journals/{{journalId}}
+Authorization: Bearer {{token}}
+
+### Update a draft journal
+PUT {{baseUrl}}/journals/{{journalId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "entryDate": "2026-01-15",
+  "branchId": "{{branchId}}",
+  "financialYearId": "{{financialYearId}}",
+  "description": "Opening balance adjusted",
+  "sourceModule": null,
+  "sourceReference": null,
+  "lines": [
+    { "ledgerAccountId": "{{accountId}}", "description": "Cash", "debit": 110.0000, "credit": 0 },
+    { "ledgerAccountId": "{{accountId}}", "description": "Opening equity", "debit": 0, "credit": 110.0000 }
+  ]
+}
+
+### Post a balanced journal
+POST {{baseUrl}}/journals/{{journalId}}/post
+Authorization: Bearer {{token}}
+
+### Reverse a posted journal
+POST {{baseUrl}}/journals/{{journalId}}/reverse
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reversalDate": "2026-01-16",
+  "financialYearId": "{{financialYearId}}",
+  "description": "Reverse opening balance"
+}
+
+### General ledger
+GET {{baseUrl}}/reports/general-ledger/{{accountId}}?fromDate=2026-01-01&toDate=2026-12-31&page=1&pageSize=25
+Authorization: Bearer {{token}}
+
+### Trial balance
+GET {{baseUrl}}/reports/trial-balance?fromDate=2026-01-01&toDate=2026-12-31
+Authorization: Bearer {{token}}
+
+### Profit and loss
+GET {{baseUrl}}/reports/profit-loss?fromDate=2026-01-01&toDate=2026-12-31
+Authorization: Bearer {{token}}
+
+### Balance sheet
+GET {{baseUrl}}/reports/balance-sheet?asOfDate=2026-12-31
+Authorization: Bearer {{token}}

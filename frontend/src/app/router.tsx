@@ -1,13 +1,12 @@
-// Route table. Public: login, sign-up, forgot password. Signed in: the launcher (companies are created there). Inside a company:
-// the app shell (modules, settings), the POS screens and the PIN switch. Pages are code-split.
+// Route table: core pages and every module's pages are code-split and loaded on first visit.
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { GuestOnly, RequireAuth, RequireCompany, RequireModule, RequirePermission } from '@/app/guards'
-import { coreLinks, settingsSections } from '@/app/navigation'
+import { AdminLayout } from '@/app/layouts/AdminLayout'
+import { PosLayout } from '@/app/layouts/PosLayout'
+import { AppShell } from '@/app/AppShell'
 import { zohoCrmRoutes } from '@/integrations/zoho-crm/routes'
 import { laundryRoutes } from '@/modules/laundry/routes'
 import { restaurantPosRoutes, restaurantRoutes } from '@/modules/restaurant/routes'
-import { inventoryAccountsRoutes } from '@/modules/inventory-accounts/routes'
-import { retailPosRoutes } from '@/modules/retail-pos/routes'
+import { supermarketRoutes } from '@/modules/supermarket/routes'
 
 type PageModule = { default: React.ComponentType }
 
@@ -16,88 +15,51 @@ const page = (load: () => Promise<PageModule>): Pick<RouteObject, 'lazy'> => ({
   lazy: async () => ({ Component: (await load()).default }),
 })
 
-const permissionOf = (key: string, list = settingsSections) => list.find((s) => s.key === key)!.anyOf
-
-/** A settings section behind its permission. */
-const section = (key: string, load: () => Promise<PageModule>): RouteObject => ({
-  path: key,
-  element: <RequirePermission anyOf={permissionOf(key)} />,
-  children: [{ index: true, ...page(load) }],
-})
-
-/** Module routes only while the module is active for the company. */
-const moduleRoutes = (moduleKey: string, routes: RouteObject[]): RouteObject => ({
-  element: <RequireModule moduleKey={moduleKey} />,
-  children: routes,
-})
-
 export const router = createBrowserRouter([
   {
-    Component: GuestOnly,
+    Component: AppShell,
     children: [
-      { path: '/login', ...page(() => import('@/core/auth/LoginPage')) },
-      { path: '/signup', ...page(() => import('@/core/auth/SignupPage')) },
-      { path: '/forgot-password', ...page(() => import('@/core/auth/ForgotPasswordPage')) },
-    ],
-  },
-  {
-    Component: RequireAuth,
-    children: [
-      { path: '/', ...page(() => import('@/core/dashboard/ApplicationLauncherPage')) },
-      { path: '/apps/:key', ...page(() => import('@/core/apps/AppPlaceholderPage')) },
+      { path: 'login', ...page(() => import('@/core/auth')) },
+      { index: true, ...page(() => import('@/core/dashboard/ApplicationLauncherPage')) },
+      { path: 'companies/new', ...page(() => import('@/core/dashboard/CreateCompanyPage')) },
+      { path: 'apps/van-sales', ...page(() => import('@/core/apps/VanSalesDashboardPage')) },
+      { path: 'apps/:key', ...page(() => import('@/core/apps/AppPlaceholderPage')) },
       {
-        Component: RequireCompany,
+        Component: AdminLayout,
         children: [
-          { path: '/pin', ...page(() => import('@/core/auth/PinSwitchPage')) },
-          {
-            lazy: async () => ({ Component: (await import('@/app/layouts/AppShell')).AppShell }),
-            children: [
-              {
-                path: 'customers',
-                element: <RequirePermission anyOf={permissionOf('customers', coreLinks)} />,
-                children: [
-                  { index: true, ...page(() => import('@/core/customers')) },
-                  { path: ':id', ...page(() => import('@/core/customers/CustomerDetailPage')) },
-                ],
-              },
-              {
-                path: 'reports',
-                element: <RequirePermission anyOf={permissionOf('reports', coreLinks)} />,
-                children: [{ index: true, ...page(() => import('@/core/reports')) }],
-              },
-              { path: 'orders', ...page(() => import('@/core/orders')) },
-              { path: 'catalog', ...page(() => import('@/core/catalog')) },
-              {
-                path: 'settings',
-                ...page(() => import('@/core/settings/SettingsLayout')),
-                children: [
-                  section('company', () => import('@/core/settings/pages/CompanyProfilePage')),
-                  section('tax', () => import('@/core/settings/pages/TaxSettingsPage')),
-                  section('receipt', () => import('@/core/settings/pages/ReceiptSettingsPage')),
-                  section('numbering', () => import('@/core/settings/pages/NumberingPage')),
-                  section('payments', () => import('@/core/settings/pages/PaymentMethodsPage')),
-                  section('branches', () => import('@/core/settings/pages/BranchesPage')),
-                  section('staff', () => import('@/core/settings/pages/StaffPage')),
-                  section('roles', () => import('@/core/settings/pages/RolesPage')),
-                  section('modules', () => import('@/core/settings/pages/ModulesPage')),
-                  section('subscription', () => import('@/core/settings/pages/SubscriptionPage')),
-                ],
-              },
-              moduleRoutes('laundry', laundryRoutes),
-              moduleRoutes('inventory-accounts', inventoryAccountsRoutes),
-              moduleRoutes('retail-pos', retailPosRoutes),
-              moduleRoutes('restaurant', restaurantRoutes),
-              moduleRoutes('crm', zohoCrmRoutes),
-            ],
-          },
-          {
-            path: '/pos',
-            lazy: async () => ({ Component: (await import('@/app/layouts/PosLayout')).PosLayout }),
-            children: [{ index: true, ...page(() => import('@/core/pos')) }, moduleRoutes('waiter', restaurantPosRoutes)],
-          },
+          { path: 'masters/fiscal-year', ...page(() => import('@/core/masters/FiscalYearMasterPage')) },
+          { path: 'masters/tax', ...page(() => import('@/core/taxes/TaxMasterPage')) },
+          { path: 'masters/:masterType', ...page(() => import('@/core/masters/MasterListPage')) },
+          { path: 'catalog', ...page(() => import('@/core/catalog')) },
+          { path: 'accounts', ...page(() => import('@/core/accounts')) },
+          { path: 'sales/invoices', ...page(() => import('@/core/sales/SalesInvoiceListPage')) },
+          { path: 'sales/invoices/new', ...page(() => import('@/core/sales/SalesInvoicePage')) },
+          { path: 'sales/documents/:documentType', ...page(() => import('@/core/sales/SalesDocumentListPage')) },
+          { path: 'purchases/invoices', ...page(() => import('@/core/purchases/PurchaseInvoiceListPage')) },
+          { path: 'purchases/invoices/new', ...page(() => import('@/core/purchases/PurchaseInvoicePage')) },
+          { path: 'purchases/documents/:documentType', ...page(() => import('@/core/purchases/PurchaseDocumentListPage')) },
+          { path: 'inventory/documents/:documentType', ...page(() => import('@/core/inventory/InventoryDocumentListPage')) },
+          { path: 'accounting/documents/:documentType', ...page(() => import('@/core/accounting/AccountingDocumentListPage')) },
+          { path: 'customers', ...page(() => import('@/core/customers')) },
+          { path: 'orders', ...page(() => import('@/core/orders')) },
+          { path: 'reports', ...page(() => import('@/core/reports')) },
+          { path: 'reports/sales', ...page(() => import('@/core/reports/SalesReportPage')) },
+          { path: 'tools/barcode-designer', ...page(() => import('@/core/tools/BarcodeDesignerPage')) },
+          { path: 'tools/invoice-settings', ...page(() => import('@/core/tools/InvoiceSettingsPage')) },
+          { path: 'tools/pos-invoice-settings', ...page(() => import('@/core/tools/PosInvoiceSettingsPage')) },
+          { path: 'tools/voucher-series', ...page(() => import('@/core/tools/VoucherSeriesMasterPage')) },
+          { path: 'settings', ...page(() => import('@/core/settings')) },
+          ...laundryRoutes,
+          ...supermarketRoutes,
+          ...restaurantRoutes,
+          ...zohoCrmRoutes,
         ],
+      },
+      {
+        path: 'pos',
+        Component: PosLayout,
+        children: [{ index: true, ...page(() => import('@/core/pos')) }, ...restaurantPosRoutes],
       },
     ],
   },
-  { path: '*', ...page(() => import('@/core/apps/NotFoundPage')) },
 ])

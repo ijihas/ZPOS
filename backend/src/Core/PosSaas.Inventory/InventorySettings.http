@@ -1,0 +1,76 @@
+@baseUrl = http://localhost:5045
+@companyToken = replace-with-company-scoped-jwt
+
+### Get company inventory settings
+GET {{baseUrl}}/api/inventory/settings/
+Authorization: Bearer {{companyToken}}
+
+### Save company inventory settings
+PUT {{baseUrl}}/api/inventory/settings/
+Authorization: Bearer {{companyToken}}
+Content-Type: application/json
+
+{
+  "revision": 0,
+  "settings": {
+    "valuation": {
+      "method": "MovingWeightedAverage",
+      "scope": "Item",
+      "precision": 3,
+      "costCalculation": "Automatic",
+      "revaluationMethod": "ManualApproval"
+    },
+    "stockControl": {
+      "enableNegativeStock": false,
+      "allowBackdatedTransactions": false,
+      "enableStockReservation": false,
+      "enableMultiWarehouseStock": false,
+      "enableBranchWiseStock": false,
+      "enableAutomaticStockRevaluation": false,
+      "requireWarehouseSelection": true,
+      "requireStockApproval": false
+    },
+    "purchaseCosts": {
+      "includeLandedCost": false,
+      "includeFreightCharges": false,
+      "includeHandlingCharges": false,
+      "includeNonRecoverableTax": false,
+      "excludeRecoverableVat": true,
+      "enablePurchaseCostRevaluation": false,
+      "enableAdditionalCostAllocation": false,
+      "allocationMethod": "Value"
+    },
+    "returnsAndAdjustments": {
+      "restoreSalesReturnAtOriginalCogs": true,
+      "reversePurchaseReturnAtOriginalReceiptCost": true,
+      "enablePartialReturns": true,
+      "enableStockAdjustment": true,
+      "requireApprovalForStockAdjustment": false,
+      "requireReasonForStockAdjustment": true,
+      "enableDamagedStockTracking": false
+    },
+    "batchAndSerial": {
+      "enableBatchTracking": false,
+      "enableSerialNumberTracking": false,
+      "enableExpiryDateTracking": false,
+      "enableManufacturingDate": false,
+      "enableWarrantyTracking": false,
+      "requireBatchSelectionDuringSales": false,
+      "preventExpiredStockSales": false
+    },
+    "transactions": {
+      "automaticStockLedgerPosting": true,
+      "automaticInventoryAccounting": false,
+      "requireStockReconciliation": false,
+      "allowNegativeWarehouseBalance": false,
+      "enableInterBranchStockTransfer": false,
+      "enableInterWarehouseTransfer": false,
+      "requireTransferApproval": false,
+      "enableOpeningStockImport": false
+    }
+  }
+}
+
+### Get settings change history
+GET {{baseUrl}}/api/inventory/settings/audit
+Authorization: Bearer {{companyToken}}

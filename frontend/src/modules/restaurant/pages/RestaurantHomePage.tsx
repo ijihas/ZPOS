@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function RestaurantHomePage() {
-  return <PagePlaceholder titleKey="placeholders.restaurant" />
+  return <PagePlaceholder title="Restaurant" note="Restaurant screens will be built here." />
 }

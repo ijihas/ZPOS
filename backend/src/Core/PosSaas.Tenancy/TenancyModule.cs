@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
+using PosSaas.Tenancy.Endpoints;
+using PosSaas.Tenancy.Application;
 using PosSaas.SharedKernel;
 using PosSaas.SharedKernel.Numbering;
 using PosSaas.SharedKernel.Permissions;
@@ -32,7 +34,13 @@ public sealed class TenancyModule : IModule
         services.AddSingleton<DocumentTypeCatalog>();
         services.AddScoped<NumberingService>();
         services.AddScoped<IDocumentNumbers>(sp => sp.GetRequiredService<NumberingService>());
+        services.AddScoped<VoucherSeriesProvisioner>();
+        services.AddScoped<IVoucherNumberAllocator, VoucherNumberAllocator>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapTenancyEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapTenancyEndpoints();
+        endpoints.MapVoucherSeriesEndpoints();
+    }
 }

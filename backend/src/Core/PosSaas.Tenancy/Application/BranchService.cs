@@ -11,7 +11,8 @@ public sealed record BranchResponse(Guid Id, string Name, string Code, string? A
 
 public sealed record SaveBranchRequest(string Name, string? Code = null, string? Address = null, string? Phone = null, BranchStatus? Status = null);
 
-public sealed class BranchService(AppDbContext db, ITenantContext context, ICompanySubscriptions subscriptions, IAuditLog audit)
+public sealed class BranchService(
+    AppDbContext db, ITenantContext context, ICompanySubscriptions subscriptions, IAuditLog audit, VoucherSeriesProvisioner voucherSeries)
 {
     public static readonly Error NotFound = Error.NotFound("branch.not_found", "Branch not found.");
     public static readonly Error CodeTaken = Error.Conflict("branch.code_taken", "Another branch already uses this code.");
@@ -54,6 +55,15 @@ public sealed class BranchService(AppDbContext db, ITenantContext context, IComp
             Status = request.Status ?? BranchStatus.Active,
         };
         db.Add(branch);
+        // Voucher series for every open financial year, copied from the head office's (else the defaults).
+        var headOfficeId = await db.Set<Branch>().Where(b => b.IsHeadOffice).Select(b => (Guid?)b.Id).FirstOrDefaultAsync(ct);
+        foreach (var yearId in await db.Set<FinancialYear>().Where(y => !y.IsClosed).Select(y => y.Id).ToListAsync(ct))
+        {
+            var templates = headOfficeId is { } ho
+                ? await db.Set<VoucherSeries>().Where(s => s.BranchId == ho && s.FinancialYearId == yearId).ToListAsync(ct)
+                : [];
+            await voucherSeries.ProvisionBranchAsync(branch.Id, yearId, templates, ct);
+        }
         audit.Record(AuditActions.BranchCreated, nameof(Branch), branch.Id, new { branch.Name, branch.Code });
         await db.SaveChangesAsync(ct);
         return ToResponse(branch);

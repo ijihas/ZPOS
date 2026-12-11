@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function KitchenDisplayPage() {
-  return <PagePlaceholder titleKey="placeholders.kitchen" />
+  return <PagePlaceholder title="Kitchen" note="Incoming kitchen order tickets will appear here in real time." />
 }

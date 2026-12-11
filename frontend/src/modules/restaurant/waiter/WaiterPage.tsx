@@ -2,5 +2,5 @@
 import { PagePlaceholder } from '@/shared/ui'
 
 export default function WaiterPage() {
-  return <PagePlaceholder titleKey="placeholders.waiter" />
+  return <PagePlaceholder title="Waiter" note="Pick a table, take the order and send it to the kitchen." />
 }

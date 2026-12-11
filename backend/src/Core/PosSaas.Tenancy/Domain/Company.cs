@@ -41,4 +41,20 @@ public sealed class Company : Entity
     public CompanyStatus Status { get; set; } = CompanyStatus.Active;
     public string? SuspensionReason { get; set; }
     public Guid? CreatedByUserId { get; set; }
+    public string? ContactPerson { get; set; }
+    public string? MobileNumber { get; set; }
+    public string? WhatsAppNumber { get; set; }
+    public string? EmailAddress { get; set; }
+    public string? Website { get; set; }
+    public string? CountryCode { get; set; }
+    public string? StateRegion { get; set; }
+    public string? City { get; set; }
+    public string? AddressLine1 { get; set; }
+    public string? AddressLine2 { get; set; }
+    public string? PostalCode { get; set; }
+    public string? BaseCurrency { get; set; }
+    public string? TaxType { get; set; }
+    public string? TaxRegistrationNumber { get; set; }
+    public decimal? DefaultTaxRate { get; set; }
+    public bool TaxInclusivePricing { get; set; }
 }
