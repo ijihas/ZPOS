@@ -27,14 +27,14 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
 
         try
         {
-            var lockedYearId = await db.Database.SqlQuery<Guid>($"""
+            var lockedYearId = (await db.Database.SqlQuery<Guid>($"""
                 SELECT "Id" AS "Value"
                 FROM "tenancy"."financial_years"
                 WHERE "Id" = {financialYearId}
                   AND "TenantId" = {tenantContext.TenantId}
                   AND "IsDeleted" = false
                 FOR SHARE
-                """).SingleOrDefaultAsync(cancellationToken);
+                """).ToListAsync(cancellationToken)).SingleOrDefault();
             if (lockedYearId == Guid.Empty)
                 throw new InvalidOperationException("The selected fiscal year is unavailable in this company.");
 
@@ -51,7 +51,7 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
             if (candidateId is null)
                 throw new InvalidOperationException("No active default auto-numbering series is available for this branch, financial year, and voucher type.");
 
-            var lockedId = await db.Database.SqlQuery<Guid>($"""
+            var lockedId = (await db.Database.SqlQuery<Guid>($"""
                 SELECT "Id" AS "Value"
                 FROM "tenancy"."voucher_series"
                 WHERE "Id" = {candidateId.Value}
@@ -61,7 +61,7 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
                   AND "VoucherType" = {voucherType.ToString()}
                   AND "IsDeleted" = false
                 FOR UPDATE
-                """).SingleOrDefaultAsync(cancellationToken);
+                """).ToListAsync(cancellationToken)).SingleOrDefault();
             if (lockedId == Guid.Empty)
                 throw new InvalidOperationException("The selected voucher series is no longer available.");
 
@@ -73,7 +73,7 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
 
             while (true)
             {
-                var sequence = await db.Database.SqlQuery<long>($"""
+                var sequence = (await db.Database.SqlQuery<long>($"""
                     UPDATE "tenancy"."voucher_series"
                     SET "CurrentNumber" = GREATEST("CurrentNumber", "StartingNumber" - 1) + 1,
                         "UpdatedAt" = now()
@@ -83,7 +83,7 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
                       AND "IsActive" = true
                       AND "AutoGenerateNumber" = true
                     RETURNING "CurrentNumber" AS "Value"
-                    """).SingleOrDefaultAsync(cancellationToken);
+                    """).ToListAsync(cancellationToken)).SingleOrDefault();
 
                 if (sequence == 0)
                     throw new InvalidOperationException("The selected voucher series was deactivated before a number could be allocated.");

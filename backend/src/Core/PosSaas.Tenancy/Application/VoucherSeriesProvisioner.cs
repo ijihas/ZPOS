@@ -16,6 +16,11 @@ public sealed class VoucherSeriesProvisioner(AppDbContext db)
             .Where(item => item.BranchId == branchId && item.FinancialYearId == financialYearId)
             .Select(item => item.VoucherType)
             .ToListAsync(cancellationToken);
+        // Series added earlier in this unit of work count too, so provisioning twice before saving adds nothing new.
+        existingTypes.AddRange(db.ChangeTracker.Entries<VoucherSeries>()
+            .Where(entry => entry.State == EntityState.Added
+                            && entry.Entity.BranchId == branchId && entry.Entity.FinancialYearId == financialYearId)
+            .Select(entry => entry.Entity.VoucherType));
         var existing = existingTypes.ToHashSet();
         var sources = templates?.ToList() ?? [];
 
