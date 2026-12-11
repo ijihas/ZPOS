@@ -1,0 +1,66 @@
+{
+  "loading": "Loading…",
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "reset": "Reset"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "tooLong": "This is too long.",
+    "email": "Enter a valid email address.",
+    "passwordTooShort": "Use at least 8 characters.",
+    "currency": "Use a 3-letter currency code, e.g. INR.",
+    "chooseRole": "Choose a role.",
+    "chooseBranch": "Choose at least one branch, or give access to all branches.",
+    "username": "3–32 characters: lowercase letters, digits, dot, dash or underscore.",
+    "pin": "The PIN is exactly 4 digits.",
+    "passwordOrPin": "A username login needs a password or a PIN.",
+    "passwordUppercase": "Add an uppercase letter.",
+    "passwordLowercase": "Add a lowercase letter.",
+    "passwordDigit": "Add a number.",
+    "passwordSpecial": "Add a special character.",
+    "passwordMismatch": "The passwords do not match.",
+    "phone": "Enter a valid phone number for the selected country.",
+    "referralCode": "Use 4–20 letters or digits.",
+    "percent": "Enter a percentage from 0 to 100.",
+    "invalidAmount": "Enter an amount of 0 or more, with at most 2 decimals.",
+    "customerPhone": "Enter 6–15 digits, with + and the country code for a foreign number.",
+    "hsn": "Use 2–16 digits.",
+    "factor": "Enter how many base units make one of this unit."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Cannot reach the server. Check your connection and try again.",
+    "server": "The server had a problem. Please try again in a moment."
+  },
+  "guards": {
+    "moduleTitle": "This application is not enabled",
+    "moduleBody": "Ask an owner or manager to enable it for this company.",
+    "comingSoonTitle": "This application is coming soon",
+    "comingSoonBody": "It is not available yet. We'll let you know when you can enable it.",
+    "permissionTitle": "You don't have access to this page",
+    "permissionBody": "Your role does not include this permission. Ask the company owner if you need it.",
+    "backToLauncher": "Back to Application Launcher"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The link may be old or mistyped."
+  },
+  "placeholders": {
+    "note": "These screens are built in a later phase.",
+    "catalog": "Catalog",
+    "customers": "Customers",
+    "orders": "Orders",
+    "reports": "Reports",
+    "pos": "Point of sale",
+    "laundry": "Laundry Management",
+    "restaurant": "Restaurant POS",
+    "waiter": "Waiter ordering",
+    "kitchen": "Kitchen display",
+    "retailPos": "Retail POS",
+    "inventoryAccounts": "Inventory & Accounts",
+    "zohoCrm": "Zoho CRM"
+  }
+}

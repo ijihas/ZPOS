@@ -1,8 +1,11 @@
 // Application Launcher (route "/"): pick a company and open its enabled applications, or create a company with its apps.
 import { Building2, Plus, Search } from 'lucide-react'
-import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { selectCompany, useMe } from '@/core/auth/api'
+import { useSession } from '@/shared/api/session'
 import { Button, TopBar } from '@/shared/ui'
 import { ApplicationsGrid } from './components/ApplicationsGrid'
 import { CompanyCard } from './components/CompanyCard'
@@ -10,30 +13,51 @@ import { WelcomeHeader } from './components/WelcomeHeader'
 import type { Company } from './data/types'
 import { useCompanyModules, useMyCompanies } from './hooks/useDashboard'
 
-// Placeholder identity until auth is wired in.
-const USER = { firstName: 'Admin', fullName: 'Admin User' }
-const UNREAD_NOTIFICATIONS = 3
+// Notifications are not built yet (spec: later phase).
+const UNREAD_NOTIFICATIONS = 0
 
 export default function ApplicationLauncherPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const session = useSession()
+  const me = useMe()
   const companies = useMyCompanies()
-  const [selectedId, setSelectedId] = useState<string>()
+  const [selectedId, setSelectedId] = useState<string | undefined>(session?.companyId ?? undefined)
+  const [switchError, setSwitchError] = useState<string | null>(null)
   const [appQuery, setAppQuery] = useState('')
 
   const list = companies.data ?? []
   const selected = list.find((c) => c.id === selectedId) ?? list[0]
   const modules = useCompanyModules(selected?.id)
+  // A business that signed up is greeted by its name; staff by their own.
+  const fullName = me.data?.fullName ?? ''
 
-  const openCompany = (company: Company) => console.info('[launcher] open company', company.code, company.id)
+  /** The company's apps need a token for that company: switch the session to it. */
+  const switchTo = (id: string) => {
+    setSelectedId(id)
+    setSwitchError(null)
+    if (session?.companyId === id) return
+    selectCompany(queryClient, id).catch((error: unknown) => setSwitchError(String(error instanceof Error ? error.message : error)))
+  }
+
+  // Signed in without a company yet: start in the first one.
+  const firstId = list[0]?.id
+  const hasCompany = !!session?.companyId
+  useEffect(() => {
+    if (!firstId || hasCompany) return
+    selectCompany(queryClient, firstId).catch((error: unknown) => setSwitchError(error instanceof Error ? error.message : String(error)))
+  }, [firstId, hasCompany, queryClient])
+
+  const openCompany = (company: Company) => switchTo(company.id)
   const isEmpty = companies.isSuccess && list.length === 0
 
   return <>
     <div className="min-h-full bg-page">
-      <TopBar userName={USER.fullName} unreadNotifications={UNREAD_NOTIFICATIONS} current={t('topBar.launcher')}/>
+      <TopBar userName={fullName} unreadNotifications={UNREAD_NOTIFICATIONS} current={t('topBar.launcher')}/>
 
       <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-6">
-        <WelcomeHeader name={USER.firstName} />
+        <WelcomeHeader name={fullName} />
 
         {isEmpty ? (
           <EmptyState onCreate={() => navigate('/companies/new')} />
@@ -43,7 +67,7 @@ export default function ApplicationLauncherPage() {
               companies={list}
               selected={selected}
               loading={companies.isPending}
-              onSelect={setSelectedId}
+              onSelect={switchTo}
               onOpen={openCompany}
               onCreate={() => navigate('/companies/new')}
             />
@@ -63,9 +87,9 @@ export default function ApplicationLauncherPage() {
           </>
         )}
 
-        {companies.isError && (
+        {(companies.isError || switchError) && (
           <p role="alert" className="text-[13px] text-red-600">
-            {String(companies.error)}
+            {switchError ?? (companies.error instanceof Error ? companies.error.message : String(companies.error))}
           </p>
         )}
       </main>

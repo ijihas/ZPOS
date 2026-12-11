@@ -48,7 +48,11 @@
     "Free": "مجانية",
     "Basic": "أساسية",
     "Professional": "احترافية",
-    "Enterprise": "للمؤسسات"
+    "Enterprise": "للمؤسسات",
+    "trial": "تجريبية",
+    "starter": "المبتدئة",
+    "professional": "الاحترافية",
+    "none": "بدون باقة"
   },
   "status": {
     "Active": "نشط",

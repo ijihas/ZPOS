@@ -57,7 +57,8 @@ internal static class VoucherSeriesEndpoints
         CancellationToken ct)
     {
         if (!CanManageFinancialYears(user)) return Results.Forbid();
-        if (context.BranchId is not null) return Results.Forbid();
+        // Financial years are company-wide: only users who see every branch manage them.
+        if (!context.AllBranches) return Results.Forbid();
         var errors = FinancialYearRules.Validate(request);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
         if (request.IsClosed)
@@ -130,7 +131,8 @@ internal static class VoucherSeriesEndpoints
         CancellationToken ct)
     {
         if (!CanManageFinancialYears(user)) return Results.Forbid();
-        if (context.BranchId is not null) return Results.Forbid();
+        // Financial years are company-wide: only users who see every branch manage them.
+        if (!context.AllBranches) return Results.Forbid();
         var errors = FinancialYearRules.Validate(request);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
 
@@ -210,7 +212,11 @@ internal static class VoucherSeriesEndpoints
                     join year in db.Set<FinancialYear>().AsNoTracking() on series.FinancialYearId equals year.Id
                     select new { series, branch, year };
 
-        if (context.BranchId is { } branchId) query = query.Where(item => item.series.BranchId == branchId);
+        if (!context.AllBranches)
+        {
+            var allowed = context.AllowedBranchIds.ToList();
+            query = query.Where(item => allowed.Contains(item.series.BranchId));
+        }
         if (financialYearId is { } yearId) query = query.Where(item => item.series.FinancialYearId == yearId);
         if (!string.IsNullOrWhiteSpace(voucherType))
         {
@@ -224,18 +230,23 @@ internal static class VoucherSeriesEndpoints
             query = query.Where(item => item.series.IsActive == isActive);
         }
 
-        var rows = await query.OrderBy(item => item.branch.Name)
+        var found = await query.OrderBy(item => item.branch.Name)
             .ThenBy(item => item.series.VoucherType)
             .ThenBy(item => item.series.SeriesName)
+            .Select(item => new { item.series, BranchName = item.branch.Name, BranchCode = item.branch.Code, YearName = item.year.Name })
+            .ToListAsync(ct);
+
+        // The type's display name comes from the in-memory list, so it is added after the query.
+        var rows = found
             .Select(item => new VoucherSeriesResponse(
                 item.series.Id,
                 item.series.BranchId,
-                item.branch.Name,
-                item.branch.Code,
+                item.BranchName,
+                item.BranchCode,
                 item.series.FinancialYearId,
-                item.year.Name,
+                item.YearName,
                 item.series.VoucherType,
-                VoucherTypes.All.Where(type => type.Type == item.series.VoucherType).Select(type => type.Name).First(),
+                VoucherTypes.All.FirstOrDefault(type => type.Type == item.series.VoucherType)?.Name ?? item.series.VoucherType.ToString(),
                 item.series.SeriesName,
                 item.series.Prefix,
                 item.series.Suffix,
@@ -246,7 +257,7 @@ internal static class VoucherSeriesEndpoints
                 item.series.IsDefault,
                 item.series.AutoGenerateNumber,
                 item.series.IsActive))
-            .ToListAsync(ct);
+            .ToList();
 
         return Results.Ok(rows);
     }
@@ -306,7 +317,7 @@ internal static class VoucherSeriesEndpoints
         if (lockedId == Guid.Empty) return Results.NotFound();
         var series = await db.Set<VoucherSeries>().FirstOrDefaultAsync(item => item.Id == id, ct);
         if (series is null) return Results.NotFound();
-        if (context.BranchId is { } scopedBranch && series.BranchId != scopedBranch)
+        if (!context.CanAccessBranch(series.BranchId))
             return Results.NotFound();
         if (!await IsValidBranchAndYear(db, context, request.BranchId, request.FinancialYearId, ct))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["branchId"] = ["Branch or financial year is not available in the selected company and branch scope."] });
@@ -358,7 +369,7 @@ internal static class VoucherSeriesEndpoints
         if (lockedId == Guid.Empty) return Results.NotFound();
         var series = await db.Set<VoucherSeries>().FirstOrDefaultAsync(item => item.Id == id, ct);
         if (series is null) return Results.NotFound();
-        if (context.BranchId is { } scopedBranch && series.BranchId != scopedBranch)
+        if (!context.CanAccessBranch(series.BranchId))
             return Results.NotFound();
         if (await db.Set<VoucherNumberReservation>().AnyAsync(item => item.VoucherSeriesId == id, ct))
             return Results.Conflict(new { message = "This series has issued numbers and cannot be deleted. Deactivate it instead." });
@@ -368,25 +379,25 @@ internal static class VoucherSeriesEndpoints
         return Results.NoContent();
     }
 
-    private static Task<Guid> LockVoucherSeries(
+    /// <summary>Locks the series row for the rest of the transaction; branch access is checked by the caller.</summary>
+    private static async Task<Guid> LockVoucherSeries(
         AppDbContext db,
         Guid id,
         ITenantContext context,
         CancellationToken ct) =>
-        db.Database.SqlQuery<Guid>($"""
+        (await db.Database.SqlQuery<Guid>($"""
             SELECT "Id" AS "Value"
             FROM "tenancy"."voucher_series"
             WHERE "Id" = {id}
               AND "TenantId" = {context.TenantId}
               AND "IsDeleted" = false
-              AND ({context.BranchId} IS NULL OR "BranchId" = {context.BranchId})
             FOR UPDATE
-            """).SingleOrDefaultAsync(ct);
+            """).ToListAsync(ct)).SingleOrDefault();
 
     private static async Task<bool> IsValidBranchAndYear(
         AppDbContext db, ITenantContext context, Guid branchId, Guid financialYearId, CancellationToken ct)
     {
-        if (context.BranchId is { } selectedBranch && selectedBranch != branchId) return false;
+        if (!context.CanAccessBranch(branchId)) return false;
         var branchExists = await db.Set<Branch>().AnyAsync(item => item.Id == branchId, ct);
         var yearExists = await db.Set<FinancialYear>().AnyAsync(item => item.Id == financialYearId && !item.IsClosed, ct);
         return branchExists && yearExists;

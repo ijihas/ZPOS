@@ -1,8 +1,9 @@
-// App-wide providers: TanStack Query client and a placeholder auth context.
+// App-wide providers: TanStack Query client and the auth context, backed by the signed-in session.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { AuthContext, type AuthState } from '@/app/auth'
-import { getAuthToken, setAuthToken } from '@/shared/api/client'
+import { logout } from '@/core/auth/api'
+import { useSession } from '@/shared/api/session'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -10,26 +11,16 @@ const queryClient = new QueryClient({
   },
 })
 
-// Placeholder: real login, refresh and tenant/branch selection come with the auth feature.
 function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(getAuthToken)
-
+  const session = useSession()
   const value = useMemo<AuthState>(
     () => ({
-      token,
-      isAuthenticated: token !== null,
-      signIn: (next) => {
-        setAuthToken(next)
-        setToken(next)
-      },
-      signOut: () => {
-        setAuthToken(null)
-        setToken(null)
-      },
+      token: session?.accessToken ?? null,
+      isAuthenticated: session !== null,
+      signOut: () => void logout(queryClient),
     }),
-    [token],
+    [session],
   )
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

@@ -3,6 +3,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AdminLayout } from '@/app/layouts/AdminLayout'
 import { PosLayout } from '@/app/layouts/PosLayout'
 import { AppShell } from '@/app/AppShell'
+import { GuestOnly, RequireAuth, RequireCompany } from '@/app/guards'
 import { zohoCrmRoutes } from '@/integrations/zoho-crm/routes'
 import { laundryRoutes } from '@/modules/laundry/routes'
 import { restaurantPosRoutes, restaurantRoutes } from '@/modules/restaurant/routes'
@@ -19,11 +20,24 @@ export const router = createBrowserRouter([
   {
     Component: AppShell,
     children: [
-      { path: 'login', ...page(() => import('@/core/auth')) },
+      {
+        Component: GuestOnly,
+        children: [
+          { path: 'login', ...page(() => import('@/core/auth/LoginPage')) },
+          { path: 'signup', ...page(() => import('@/core/auth/SignupPage')) },
+          { path: 'forgot-password', ...page(() => import('@/core/auth/ForgotPasswordPage')) },
+        ],
+      },
+      {
+        Component: RequireAuth,
+        children: [
       { index: true, ...page(() => import('@/core/dashboard/ApplicationLauncherPage')) },
       { path: 'companies/new', ...page(() => import('@/core/dashboard/CreateCompanyPage')) },
       { path: 'apps/van-sales', ...page(() => import('@/core/apps/VanSalesDashboardPage')) },
       { path: 'apps/:key', ...page(() => import('@/core/apps/AppPlaceholderPage')) },
+      {
+        Component: RequireCompany,
+        children: [
       {
         Component: AdminLayout,
         children: [
@@ -59,6 +73,10 @@ export const router = createBrowserRouter([
         path: 'pos',
         Component: PosLayout,
         children: [{ index: true, ...page(() => import('@/core/pos')) }, ...restaurantPosRoutes],
+      },
+        ],
+      },
+        ],
       },
     ],
   },

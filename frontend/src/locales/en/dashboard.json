@@ -48,7 +48,11 @@
     "Free": "Free",
     "Basic": "Basic",
     "Professional": "Professional",
-    "Enterprise": "Enterprise"
+    "Enterprise": "Enterprise",
+    "trial": "Trial",
+    "starter": "Starter",
+    "professional": "Professional",
+    "none": "No plan"
   },
   "status": {
     "Active": "Active",

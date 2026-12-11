@@ -17,7 +17,7 @@ public sealed class VoucherNumberAllocator(AppDbContext db, ITenantContext tenan
     {
         if (!tenantContext.HasCompany)
             throw new InvalidOperationException("Select a company before allocating a voucher number.");
-        if (tenantContext.BranchId is { } selectedBranch && selectedBranch != branchId)
+        if (!tenantContext.CanAccessBranch(branchId))
             throw new UnauthorizedAccessException("The selected branch is outside the current user's scope.");
 
         var ownsTransaction = db.Database.CurrentTransaction is null;

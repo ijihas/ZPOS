@@ -1,7 +1,8 @@
-// Dashboard data shapes; names mirror the backend (/api/companies/mine, /api/modules) so the mock can be swapped.
+// Dashboard data shapes used by the launcher; dashboardApi maps the API responses (/api/companies/mine, /api/modules) to them.
 export type BusinessType = 'Retail' | 'RetailAndDistribution' | 'Restaurant' | 'Laundry' | 'Gym' | 'Other'
 
-export type Plan = 'Free' | 'Basic' | 'Professional' | 'Enterprise'
+/** The subscription plan key from the server (trial, starter, professional), or "none". */
+export type Plan = string
 
 export type CompanyStatus = 'Active' | 'Suspended'
 
