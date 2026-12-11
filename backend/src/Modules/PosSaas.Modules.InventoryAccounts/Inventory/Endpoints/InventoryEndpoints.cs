@@ -53,6 +53,8 @@ internal static class InventoryEndpoints
         items.MapGet("/lookup", async (string barcode, Guid? branchId, ItemService s, CancellationToken ct) =>
             (await s.LookupBarcodeAsync(barcode, branchId, ct)).ToHttp()).RequirePermission(P.ItemsView);
         items.MapGet("/units", () => TypedResults.Ok(UnitCodes.All)).RequirePermission(P.ItemsView);
+        items.MapPost("/import", async (ImportItemsRequest r, ItemService s, PosSaas.SharedKernel.Localization.IMessageLocalizer messages, CancellationToken ct) =>
+            (await s.ImportAsync(r, messages.Translate, ct)).ToHttp()).RequirePermission(P.ItemsManage);
         items.MapGet("/{id:guid}", async (Guid id, ItemService s, CancellationToken ct) => (await s.GetAsync(id, ct)).ToHttp()).RequirePermission(P.ItemsView);
         items.MapPost("/", async (SaveItemRequest r, ItemService s, CancellationToken ct) =>
             (await s.CreateAsync(r, ct)).ToCreated(i => $"/api/inventory/items/{i.Id}")).RequirePermission(P.ItemsManage);

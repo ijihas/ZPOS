@@ -15,7 +15,7 @@ public static class NavigationScreenCatalog
     public static readonly IReadOnlyList<NavigationScreenDefinition> All =
     [
         new("customers", "Customer Master", "Masters", "Masters", "/customers", "users", ["customer", "client", "crm"], "customers.view"),
-        new("products", "Product Master", "Masters", "Masters", "/catalog", "boxes", ["product", "item", "sku", "catalog"], "catalog.product.view"),
+        new("products", "Product Master", "Masters", "Masters", "/catalog", "boxes", ["product", "item", "sku", "catalog", "barcode"], "inventory.items.view"),
         new("companies", "Company", "Masters", "Masters", "/masters/company", "building", ["company", "business"], null),
         new("branches", "Branch", "Masters", "Masters", "/masters/branch", "git-branch", ["branch", "location"], null),
         new("suppliers", "Supplier Master", "Masters", "Masters", "/masters/supplier", "truck", ["supplier", "vendor"], null),

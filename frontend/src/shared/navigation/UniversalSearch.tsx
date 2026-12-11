@@ -90,12 +90,16 @@ export function UniversalSearchDialog() {
     }
     let active = true
     const timer = window.setTimeout(async () => {
-      const endpoints = ['/customers/search', '/catalog/search', '/orders/search']
-      const responses = await Promise.allSettled(endpoints.map(path =>
-        api.get<SearchPage<SearchRecord>>(`${path}?q=${encodeURIComponent(term)}&page=1&pageSize=8`),
-      ))
+      const endpoints = ['/customers/search', '/orders/search']
+      const responses = await Promise.allSettled([
+        ...endpoints.map(path => api.get<SearchPage<SearchRecord>>(`${path}?q=${encodeURIComponent(term)}&page=1&pageSize=8`).then(page => page.items)),
+        // Products are the inventory items (Product Master).
+        api.get<{ id: string; code: string; name: string }[]>(`/inventory/items/search?q=${encodeURIComponent(term)}`).then(items => items.slice(0, 8).map((item): SearchRecord => ({
+          id: item.id, name: item.name, description: item.code, module: t('screens.products'), breadcrumb: `${t('screens.products')} › ${item.code}`, route: '/catalog', icon: 'boxes',
+        }))),
+      ])
       if (!active) return
-      const found = responses.flatMap(response => response.status === 'fulfilled' ? response.value.items : [])
+      const found = responses.flatMap(response => response.status === 'fulfilled' ? response.value : [])
       setRecords(found)
       setRecordError(responses.some(response => response.status === 'rejected')
         ? t('search.restricted')

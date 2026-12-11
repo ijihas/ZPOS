@@ -399,3 +399,30 @@ Spec v2 (`docs/PRODUCT_SPEC.md`) and the Figma screens changed the sign-up flow 
   - A manager override for discounts above the limit.
   - Server-side PDF and emailing the invoice.
   - Quotations and sales orders.
+
+## Phase 5 (in progress): ERP screens merge, sign-in and masters (12 Dec 2026)
+- **Merge (D-046):**
+  - The designer's ERP screens (`feature/businesshub-inventory-settings`) are merged onto Phases 1–4B on branch `phase-5-erp-merge`. The frontend is the designer's branch.
+  - Backend: both lines kept. The feature branch's duplicate `/api/branches` is removed, and its Phase-0 migrations are replaced by `Phase5MergeAccountingTaxesVoucherSeries` plus a backfill of financial years and voucher series for existing companies.
+- **Sign-in:**
+  - The Figma login, sign-up and forgot-password screens (the designer's branch had none), with session, token refresh and route guards.
+  - Launcher on `/companies/mine` and `/modules`, switching the session per company.
+  - Company creation from the designer's page continues in the new company.
+- **Masters:**
+  - Company, branch, supplier, category (now with a parent and status) and stock location (new) lists, with an add/edit dialog in the page's style.
+  - Customer Master (code, Arabic name, WhatsApp, type, payment terms, opening balance, loyalty points, status, summary cards, CSV import/export).
+  - Product Master on the inventory items API (cards, opening stock, brand typed or picked, image, CSV import/export).
+- **Shell:** the sidebar and universal search are in English and Arabic. The search screen list reloads after sign-in and company switch; product search uses inventory items.
+- **Fixed on the way:**
+  - Voucher-series list query (failed with an in-memory join); its raw locking queries.
+  - Voucher series and financial years were scoped by the session's working branch, so owners could not manage financial years.
+  - Codes without the financial year (customer, supplier and product codes) used a per-year counter and would repeat after year end.
+- **Verified:**
+  - `dotnet build`; `dotnet test`: 195 unit and 111 integration tests.
+  - `npm run build` and oxlint (no new warnings).
+  - Headless-Edge walks: sign-in, launcher, create company, each master (add/edit, import, Arabic).
+- **Not done / open:**
+  - Sales, purchases, stock and accounting screens of the designer's branch are still browser-only or empty: next steps.
+  - Customer profile images.
+  - Stock per location (D-046).
+  - Spreadsheet (.xlsx) import (CSV only).

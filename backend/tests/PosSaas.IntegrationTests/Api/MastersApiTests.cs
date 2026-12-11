@@ -60,4 +60,36 @@ public class MastersApiTests(ApiFixture fixture)
         var other = await _api.OnboardOwnerAsync(withLaundry: false);
         Assert.Equal(0, (await _api.GetJsonAsync("/api/inventory/stock-locations", other.Token)).GetArrayLength());
     }
+
+    [Fact]
+    public async Task Product_import_resolves_categories_creates_brands_and_reports_bad_rows()
+    {
+        var owner = await _api.OnboardOwnerAsync(withLaundry: false);
+        var dairy = UniqueName("Dairy");
+        await _api.PostJsonAsync("/api/inventory/categories", new { name = dairy }, owner.Token);
+        var brand = UniqueName("Fresh Farms");
+
+        var result = await _api.PostJsonAsync("/api/inventory/items/import", new
+        {
+            rows = new object[]
+            {
+                new { name = "Milk 1 L", barcode = "6291000001012", categoryName = dairy.ToUpperInvariant(), brandName = brand, unit = "btl", sellingPrice = 1.7m, purchasePrice = 1.2m, openingStock = 24, reorderLevel = 6 },
+                new { name = "Cheese", categoryName = "No such category" },
+                new { name = "", sellingPrice = 1m },
+                new { name = "Yoghurt", brandName = brand, unit = "PCS", sellingPrice = 0.5m },
+            },
+        }, owner.Token);
+
+        Assert.Equal(2, result.GetProperty("created").GetInt32());
+        var errors = result.GetProperty("errors").EnumerateArray().ToList();
+        Assert.Contains(errors, e => e.GetProperty("row").GetInt32() == 2 && e.GetProperty("field").GetString() == "categoryName");
+        Assert.Contains(errors, e => e.GetProperty("row").GetInt32() == 3 && e.GetProperty("field").GetString() == "name");
+
+        var page = await _api.GetJsonAsync("/api/inventory/items?search=Milk", owner.Token);
+        var milk = page.GetProperty("items")[0];
+        Assert.Equal("BTL", milk.GetProperty("baseUnit").GetString());
+        Assert.Equal(24m, milk.GetProperty("quantity").GetDecimal());
+        Assert.Single((await _api.GetJsonAsync("/api/inventory/brands", owner.Token)).EnumerateArray(), b => b.GetProperty("name").GetString() == brand);
+        Assert.Equal(28.8m, page.GetProperty("summary").GetProperty("inventoryValue").GetDecimal()); // 24 × 1.2
+    }
 }

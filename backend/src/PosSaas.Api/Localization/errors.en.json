@@ -128,5 +128,6 @@
   "stock_location.not_found": "Stock location not found.",
   "stock_location.code_taken": "Another stock location already uses this code.",
   "stock_location.name_taken": "This branch already has a location with this name.",
-  "company.code_taken": "That company code is already in use."
+  "company.code_taken": "That company code is already in use.",
+  "validation.unknown_category": "No category with this name. Add it under Master → Category first."
 }

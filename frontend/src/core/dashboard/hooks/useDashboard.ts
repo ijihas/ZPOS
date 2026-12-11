@@ -31,12 +31,13 @@ export function useCurrentCompany() {
   return { ...companies, data: companies.data?.find((c) => c.id === session?.companyId) }
 }
 
-/** Formats amounts in the current company's currency and the UI language (2 decimals). */
+/** Formats amounts in the current company's currency and the UI language (the currency's own decimals: AED 2, BHD 3). */
 export function useMoney() {
   const { i18n } = useTranslation()
   const currency = useCurrentCompany().data?.currency ?? 'USD'
-  const format = new Intl.NumberFormat(i18n.resolvedLanguage === 'ar' ? 'ar-AE' : 'en-US', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return { currency, format: (value: number) => format.format(value) }
+  const format = new Intl.NumberFormat(i18n.resolvedLanguage === 'ar' ? 'ar-AE' : 'en-US', { style: 'currency', currency })
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2
+  return { currency, digits, step: 1 / 10 ** digits, format: (value: number) => format.format(value) }
 }
 
 export function useCreateCompanyProfile() {

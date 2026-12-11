@@ -54,6 +54,18 @@ public sealed record SaveItemRequest(
     // Create only: stock already on hand at the current branch.
     OpeningStockDto? OpeningStock = null);
 
+/// <summary>One product row of a CSV import: category and brand by name (a missing brand is created).</summary>
+public sealed record ImportItemRow(
+    string Name, string? Code = null, string? Barcode = null, string? CategoryName = null, string? BrandName = null, string? Unit = null,
+    decimal SellingPrice = 0, decimal PurchasePrice = 0, decimal? TaxRate = null, decimal ReorderLevel = 0, decimal OpeningStock = 0,
+    string? Location = null, string? Description = null, string? NameAr = null, bool IsActive = true);
+
+public sealed record ImportItemsRequest(IReadOnlyList<ImportItemRow> Rows);
+
+public sealed record ImportItemError(int Row, string Field, string Message);
+
+public sealed record ImportItemsResult(int Created, IReadOnlyList<ImportItemError> Errors);
+
 /// <summary>A line candidate for purchase, return, transfer and adjustment screens.</summary>
 public sealed record ItemPick(
     Guid Id, string Code, string Name, string? NameAr, ItemType Type, string BaseUnit, string? Barcode, decimal PurchasePrice,
@@ -212,6 +224,56 @@ public sealed class ItemService(
             new { before, after = new { item.Code, item.Name, item.SellingPrice, item.PurchasePrice, item.TaxRate } });
         await db.SaveChangesAsync(ct);
         return await ToResponseAsync(item, ct);
+    }
+
+    public const int MaxImportRows = 2000;
+
+    /// <summary>Creates the rows one by one (opening stock at cost = purchase price); a row that fails is reported and skipped.</summary>
+    public async Task<Result<ImportItemsResult>> ImportAsync(ImportItemsRequest request, Func<string, string> describe, CancellationToken ct)
+    {
+        var rows = request.Rows ?? [];
+        if (rows.Count == 0 || rows.Count > MaxImportRows)
+            return new ValidationErrors().Add("rows", rows.Count == 0 ? "validation.required" : "validation.too_many").ToError()!;
+
+        var categories = await db.Set<Category>().Select(c => new { c.Id, c.Name }).ToListAsync(ct);
+        var created = 0;
+        var errors = new List<ImportItemError>();
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            Guid? categoryId = null;
+            if (Blank(row.CategoryName) is { } categoryName)
+            {
+                categoryId = categories.FirstOrDefault(c => string.Equals(c.Name, categoryName, StringComparison.OrdinalIgnoreCase))?.Id;
+                if (categoryId is null) { errors.Add(new ImportItemError(i + 1, "categoryName", describe("validation.unknown_category"))); continue; }
+            }
+            Guid? brandId = null;
+            if (Blank(row.BrandName) is { } brandName)
+            {
+                var brand = await db.Set<Brand>().FirstOrDefaultAsync(b => b.Name.ToLower() == brandName.ToLower(), ct);
+                if (brand is null && brandName.Length <= 100)
+                {
+                    brand = new Brand { Name = brandName };
+                    db.Add(brand);
+                    await db.SaveChangesAsync(ct);
+                }
+                brandId = brand?.Id;
+            }
+
+            var unit = Blank(row.Unit)?.ToUpperInvariant();
+            var result = await CreateAsync(new SaveItemRequest(
+                row.Name, Blank(row.Code), Blank(row.NameAr), ItemType.Stock, categoryId, brandId, unit, row.PurchasePrice, row.SellingPrice, row.TaxRate,
+                null, row.ReorderLevel, Blank(row.Location), Blank(row.Description), row.IsActive,
+                Blank(row.Barcode) is { } barcode ? [new ItemBarcodeDto(barcode, null)] : null, null,
+                row.OpeningStock > 0 ? new OpeningStockDto(row.OpeningStock, row.PurchasePrice) : null), ct);
+            if (result.IsSuccess) { created++; continue; }
+            db.ChangeTracker.Clear();
+            var error = result.Error!;
+            if (error.Fields is { Count: > 0 } fields)
+                errors.AddRange(fields.Select(f => new ImportItemError(i + 1, f.Key, describe(f.Value.FirstOrDefault() ?? error.Code))));
+            else errors.Add(new ImportItemError(i + 1, "", describe(error.Code)));
+        }
+        return new ImportItemsResult(created, errors);
     }
 
     /// <summary>Soft delete, only when the item never moved stock (otherwise mark it inactive).</summary>

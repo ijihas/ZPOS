@@ -128,5 +128,6 @@
   "stock_location.not_found": "موقع المخزون غير موجود.",
   "stock_location.code_taken": "هذا الرمز مستخدم لموقع مخزون آخر.",
   "stock_location.name_taken": "يوجد في هذا الفرع موقع بهذا الاسم.",
-  "company.code_taken": "رمز الشركة هذا مستخدم بالفعل."
+  "company.code_taken": "رمز الشركة هذا مستخدم بالفعل.",
+  "validation.unknown_category": "لا توجد فئة بهذا الاسم. أضفها أولًا من البيانات الأساسية ← الفئات."
 }
