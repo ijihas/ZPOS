@@ -1,4 +1,4 @@
-// Small masters of the inventory (spec 5.12): categories, brands and suppliers (contact, tax number, opening balance,
+// Small masters of the inventory (spec 5.12): categories (with a parent and active status), brands and suppliers (contact, tax number, opening balance,
 // payment terms). Suppliers get a code SUP-000001 when none is given; their balance moves with posted purchases.
 using Microsoft.EntityFrameworkCore;
 using PosSaas.Infrastructure.Persistence;
@@ -11,9 +11,9 @@ using PosSaas.Tenancy.Domain;
 
 namespace PosSaas.Modules.InventoryAccounts.Inventory.Application;
 
-public sealed record CategoryResponse(Guid Id, string Name, string? NameAr, int ItemCount);
+public sealed record CategoryResponse(Guid Id, string Name, string? NameAr, int ItemCount, Guid? ParentId, string? ParentName, bool IsActive);
 
-public sealed record SaveCategoryRequest(string Name, string? NameAr = null);
+public sealed record SaveCategoryRequest(string Name, string? NameAr = null, Guid? ParentId = null, bool IsActive = true);
 
 public sealed record BrandResponse(Guid Id, string Name, int ItemCount);
 
@@ -37,13 +37,15 @@ public sealed class MasterDataService(AppDbContext db, ITenantContext context, I
     public static readonly Error NameTaken = Error.Conflict("master.name_taken", "Another entry already has this name.");
     public static readonly Error SupplierCodeTaken = Error.Conflict("supplier.code_taken", "Another supplier already uses this code.");
     public static readonly Error InUse = Error.Conflict("master.in_use", "This is used by items. Move them first.");
+    public static readonly Error CategoryHasChildren = Error.Conflict("category.has_children", "This category has sub-categories. Move them first.");
     public static readonly Error SupplierInUse = Error.Conflict("supplier.in_use", "This supplier has documents. Mark it inactive instead.");
 
     // ---- Categories -------------------------------------------------------------------------------------------------
 
     public async Task<List<CategoryResponse>> CategoriesAsync(CancellationToken ct) =>
         await db.Set<Category>().OrderBy(c => c.Name)
-            .Select(c => new CategoryResponse(c.Id, c.Name, c.NameAr, db.Set<Item>().Count(i => i.CategoryId == c.Id)))
+            .Select(c => new CategoryResponse(c.Id, c.Name, c.NameAr, db.Set<Item>().Count(i => i.CategoryId == c.Id), c.ParentId,
+                db.Set<Category>().Where(p => p.Id == c.ParentId).Select(p => p.Name).FirstOrDefault(), c.IsActive))
             .ToListAsync(ct);
 
     public async Task<Result<CategoryResponse>> SaveCategoryAsync(Guid? id, SaveCategoryRequest r, CancellationToken ct)
@@ -55,17 +57,34 @@ public sealed class MasterDataService(AppDbContext db, ITenantContext context, I
 
         var category = id is null ? new Category() : await db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
         if (category is null) return CategoryNotFound;
+
+        // The parent must exist and must not be this category or one of its own sub-categories.
+        string? parentName = null;
+        if (r.ParentId is { } parentId)
+        {
+            var parents = await db.Set<Category>().Select(c => new { c.Id, c.ParentId, c.Name }).ToDictionaryAsync(c => c.Id, ct);
+            if (!parents.TryGetValue(parentId, out var parent))
+                return new ValidationErrors().Add("parentId", "validation.invalid_value").ToError()!;
+            for (Guid? walk = parentId; walk is { } w; walk = parents.GetValueOrDefault(w)?.ParentId)
+                if (w == category.Id) return new ValidationErrors().Add("parentId", "validation.category_cycle").ToError()!;
+            parentName = parent.Name;
+        }
+
         if (id is null) db.Add(category);
         category.Name = name;
         category.NameAr = string.IsNullOrWhiteSpace(r.NameAr) ? null : r.NameAr.Trim();
+        category.ParentId = r.ParentId;
+        category.IsActive = r.IsActive;
         await db.SaveChangesAsync(ct);
-        return new CategoryResponse(category.Id, category.Name, category.NameAr, await db.Set<Item>().CountAsync(i => i.CategoryId == category.Id, ct));
+        return new CategoryResponse(category.Id, category.Name, category.NameAr, await db.Set<Item>().CountAsync(i => i.CategoryId == category.Id, ct),
+            category.ParentId, parentName, category.IsActive);
     }
 
     public async Task<Result> DeleteCategoryAsync(Guid id, CancellationToken ct)
     {
         if (await db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct) is not { } category) return CategoryNotFound;
         if (await db.Set<Item>().AnyAsync(i => i.CategoryId == id, ct)) return InUse;
+        if (await db.Set<Category>().AnyAsync(c => c.ParentId == id, ct)) return CategoryHasChildren;
         db.Remove(category);
         await db.SaveChangesAsync(ct);
         return Result.Success();

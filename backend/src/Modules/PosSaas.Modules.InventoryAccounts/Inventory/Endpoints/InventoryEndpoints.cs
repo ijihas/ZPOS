@@ -80,6 +80,15 @@ internal static class InventoryEndpoints
         api.MapDelete("/categories/{id:guid}", async (Guid id, MasterDataService s, CancellationToken ct) => (await s.DeleteCategoryAsync(id, ct)).ToHttp())
             .RequirePermission(P.ItemsManage);
 
+        api.MapGet("/stock-locations", async (Guid? branchId, StockLocationService s, CancellationToken ct) => TypedResults.Ok(await s.ListAsync(branchId, ct)))
+            .RequirePermission(P.ItemsView);
+        api.MapPost("/stock-locations", async (SaveStockLocationRequest r, StockLocationService s, CancellationToken ct) =>
+            (await s.SaveAsync(null, r, ct)).ToCreated(x => $"/api/inventory/stock-locations/{x.Id}")).RequirePermission(P.ItemsManage);
+        api.MapPut("/stock-locations/{id:guid}", async (Guid id, SaveStockLocationRequest r, StockLocationService s, CancellationToken ct) =>
+            (await s.SaveAsync(id, r, ct)).ToHttp()).RequirePermission(P.ItemsManage);
+        api.MapDelete("/stock-locations/{id:guid}", async (Guid id, StockLocationService s, CancellationToken ct) => (await s.DeleteAsync(id, ct)).ToHttp())
+            .RequirePermission(P.ItemsManage);
+
         api.MapGet("/brands", async (MasterDataService s, CancellationToken ct) => TypedResults.Ok(await s.BrandsAsync(ct))).RequirePermission(P.ItemsView);
         api.MapPost("/brands", async (SaveBrandRequest r, MasterDataService s, CancellationToken ct) => (await s.SaveBrandAsync(null, r, ct)).ToHttp())
             .RequirePermission(P.ItemsManage);

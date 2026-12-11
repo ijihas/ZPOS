@@ -21,6 +21,10 @@ public sealed class Category : BaseEntity
 {
     public string Name { get; set; } = string.Empty;
     public string? NameAr { get; set; }
+    /// <summary>Null for a top-level category.</summary>
+    public Guid? ParentId { get; set; }
+    /// <summary>Inactive categories stay on their items but are not offered for new ones.</summary>
+    public bool IsActive { get; set; } = true;
 }
 
 public sealed class Brand : BaseEntity

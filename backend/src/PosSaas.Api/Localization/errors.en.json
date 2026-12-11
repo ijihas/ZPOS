@@ -8,7 +8,6 @@
   "http.429": "Too many attempts. Please wait a minute and try again.",
   "http.500": "An unexpected error occurred.",
   "rate_limit.exceeded": "Too many attempts. Please wait a minute and try again.",
-
   "validation.failed": "One or more fields are invalid.",
   "validation.required": "This field is required.",
   "validation.too_long": "This value is too long.",
@@ -28,7 +27,6 @@
   "validation.unsupported_country": "Choose one of the supported countries.",
   "validation.unknown_branch": "One or more branches do not exist.",
   "validation.unknown_permission": "One or more permissions do not exist.",
-
   "auth.email_taken": "This email is already registered.",
   "auth.username_taken": "This username is already taken.",
   "auth.invalid_credentials": "Email/username or password is incorrect.",
@@ -40,32 +38,26 @@
   "auth.pin_not_set": "This user has no PIN for this company.",
   "auth.pin_locked": "Too many wrong PINs. Try again later or ask a manager to reset the PIN.",
   "auth.pin_invalid": "Wrong PIN. {attemptsLeft} attempts left.",
-
   "company.access_denied": "You are not an active member of this company, or the company is suspended.",
   "company.not_found": "Company not found.",
-
   "branch.not_found": "Branch not found.",
   "branch.access_denied": "You no longer have access to this branch. Select the company again.",
   "branch.code_taken": "Another branch already uses this code.",
   "branch.head_office_delete": "The head office cannot be deleted. Make another branch the head office first.",
   "branch.head_office_inactive": "The head office must be active.",
-
   "plan.branch_limit": "Your plan allows {max} branches. Upgrade to add more.",
   "plan.user_limit": "Your plan allows {max} active users. Upgrade to add more.",
   "plan.not_found": "Plan not found.",
   "subscription.not_found": "The company has no subscription.",
-
   "staff.not_found": "Staff member not found.",
   "staff.already_member": "This person is already a member of the company.",
   "staff.owner_only": "Only an Owner can assign or change the Owner role.",
   "staff.last_owner": "The company must keep at least one active Owner.",
   "staff.not_self": "You cannot deactivate yourself.",
   "staff.branch_scope": "You can only give access to branches you can access.",
-
   "role.not_found": "Role not found.",
   "role.owner_locked": "The Owner role always has every permission.",
   "role.permission_owner_only": "This permission can only be held by the Owner.",
-
   "module.not_found": "Unknown application.",
   "module.not_enabled": "This application is not enabled for the company.",
   "module.coming_soon": "This application is coming soon.",
@@ -73,7 +65,6 @@
   "module.requires": "Enable the required application first.",
   "module.required_by": "Another active application depends on this one.",
   "module.always_on": "This application is always on and cannot be disabled.",
-
   "validation.must_be_positive": "Must be greater than zero.",
   "validation.must_not_be_negative": "Cannot be negative.",
   "validation.discount_too_large": "The discount is larger than the amount.",
@@ -93,7 +84,6 @@
   "customer.phone_taken": "Another customer already has this phone number.",
   "customer.has_balance": "This customer has an outstanding or advance balance and cannot be deleted.",
   "customer.credit_limit_exceeded": "This would take the customer over their credit limit.",
-
   "validation.image_format": "Upload a PNG, JPEG or WebP image.",
   "validation.image_too_large": "The image must be 2 MB or smaller.",
   "validation.duplicate": "Each entry can appear only once.",
@@ -128,10 +118,15 @@
   "adjustment.not_found": "Stock adjustment not found.",
   "attachment.not_found": "Attachment not found.",
   "document.not_found": "Document not found.",
-
   "validation.discount_over_limit": "This discount is above the limit for your role.",
   "validation.overpaid": "The payments are more than the invoice total.",
   "sales.not_found": "Sales invoice not found.",
   "sales.read_only": "Posted invoices cannot be changed.",
-  "sales.walk_in_must_pay": "A walk-in customer must pay the full amount. Choose a customer to sell on credit."
+  "sales.walk_in_must_pay": "A walk-in customer must pay the full amount. Choose a customer to sell on credit.",
+  "validation.category_cycle": "A category cannot be inside itself or one of its sub-categories.",
+  "category.has_children": "This category has sub-categories. Move them first.",
+  "stock_location.not_found": "Stock location not found.",
+  "stock_location.code_taken": "Another stock location already uses this code.",
+  "stock_location.name_taken": "This branch already has a location with this name.",
+  "company.code_taken": "That company code is already in use."
 }

@@ -469,3 +469,14 @@ Entries D-001 to D-004 record choices that were already in the skeleton before P
 ## D-045: Sales permissions
 - **Date / phase:** 10 Dec 2026, Phase 4B.
 - **Decision:** `sales.invoices.manage` (create, edit and delete drafts) and `sales.invoices.post` (post and take payment), group "sales", granted to Manager and Cashier. The migration `Phase4bSalesInvoices` grants them to existing roles. The sales register is part of the inventory reports (`inventory.reports.view`).
+
+## D-046: The ERP screens branch is merged onto Phases 1–4B; stock locations are a master only
+- **Date / phase:** 12 Dec 2026, Phase 5 (ERP screens merge).
+- **Context:** the designer's ERP screens (branch `feature/businesshub-inventory-settings`, built from Phase 0) are merged onto Phases 1–4B (branch `phase-5-erp-merge`). The designer's screens keep their look; the server work of Phases 1–4B stays.
+- **Decision:**
+  - **Frontend:** the designer's branch as it is. Login and sign-up use the Figma auth screens, since the designer's branch had none. Screens are wired to the server one group at a time. Where a screen has no designed add/edit form (the shared Master list), a dialog in the same style is added.
+  - **Backend:** both lines kept. Company creation accepts the creation screen's fields and creates the financial year and voucher series. The feature branch's nine Phase-0 migrations are replaced by one on the current schema, plus a backfill for existing companies.
+  - **Branch scope:** voucher series and financial years use the membership's branch access (`AllBranches` / `CanAccessBranch`), not the session's working branch, which every v2 session has.
+  - **Categories** gain a parent (no loops) and an active flag.
+  - **Stock locations** (code `LOC-001`…, branch, type, status) are a master for now. Stock is still kept per branch; moving stock between locations inside a branch is not built.
+- **Consequences:** quantities per location need a later change to the stock ledger (an optional location on stock moves and balances).

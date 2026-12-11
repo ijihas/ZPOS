@@ -8,7 +8,6 @@
   "http.429": "محاولات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
   "http.500": "حدث خطأ غير متوقع.",
   "rate_limit.exceeded": "محاولات كثيرة جدًا. يرجى الانتظار دقيقة ثم المحاولة مرة أخرى.",
-
   "validation.failed": "حقل واحد أو أكثر غير صالح.",
   "validation.required": "هذا الحقل مطلوب.",
   "validation.too_long": "هذه القيمة طويلة جدًا.",
@@ -28,7 +27,6 @@
   "validation.unsupported_country": "اختر إحدى الدول المدعومة.",
   "validation.unknown_branch": "فرع واحد أو أكثر غير موجود.",
   "validation.unknown_permission": "صلاحية واحدة أو أكثر غير موجودة.",
-
   "auth.email_taken": "هذا البريد الإلكتروني مسجل بالفعل.",
   "auth.username_taken": "اسم المستخدم هذا مستخدم بالفعل.",
   "auth.invalid_credentials": "البريد الإلكتروني/اسم المستخدم أو كلمة المرور غير صحيحة.",
@@ -40,32 +38,26 @@
   "auth.pin_not_set": "لم يتم تعيين رمز سري لهذا المستخدم في هذه الشركة.",
   "auth.pin_locked": "محاولات خاطئة كثيرة. حاول لاحقًا أو اطلب من المدير إعادة تعيين الرمز السري.",
   "auth.pin_invalid": "رمز سري خاطئ. المحاولات المتبقية: {attemptsLeft}.",
-
   "company.access_denied": "لست عضوًا نشطًا في هذه الشركة، أو أن الشركة موقوفة.",
   "company.not_found": "الشركة غير موجودة.",
-
   "branch.not_found": "الفرع غير موجود.",
   "branch.access_denied": "لم تعد لديك صلاحية الوصول إلى هذا الفرع. اختر الشركة مرة أخرى.",
   "branch.code_taken": "يستخدم فرع آخر هذا الرمز بالفعل.",
   "branch.head_office_delete": "لا يمكن حذف المقر الرئيسي. اجعل فرعًا آخر هو المقر الرئيسي أولاً.",
   "branch.head_office_inactive": "يجب أن يكون المقر الرئيسي نشطًا.",
-
   "plan.branch_limit": "تسمح باقتك بـ {max} فروع. قم بالترقية لإضافة المزيد.",
   "plan.user_limit": "تسمح باقتك بـ {max} مستخدمين نشطين. قم بالترقية لإضافة المزيد.",
   "plan.not_found": "الباقة غير موجودة.",
   "subscription.not_found": "لا يوجد اشتراك لهذه الشركة.",
-
   "staff.not_found": "الموظف غير موجود.",
   "staff.already_member": "هذا الشخص عضو في الشركة بالفعل.",
   "staff.owner_only": "المالك فقط يمكنه تعيين دور المالك أو تغييره.",
   "staff.last_owner": "يجب أن يبقى للشركة مالك نشط واحد على الأقل.",
   "staff.not_self": "لا يمكنك إيقاف حسابك بنفسك.",
   "staff.branch_scope": "يمكنك منح الوصول فقط إلى الفروع التي يمكنك الوصول إليها.",
-
   "role.not_found": "الدور غير موجود.",
   "role.owner_locked": "يملك دور المالك جميع الصلاحيات دائمًا.",
   "role.permission_owner_only": "هذه الصلاحية خاصة بالمالك فقط.",
-
   "module.not_found": "تطبيق غير معروف.",
   "module.not_enabled": "هذا التطبيق غير مفعّل لهذه الشركة.",
   "module.coming_soon": "هذا التطبيق قادم قريبًا.",
@@ -73,7 +65,6 @@
   "module.requires": "فعّل التطبيق المطلوب أولاً.",
   "module.required_by": "يعتمد تطبيق نشط آخر على هذا التطبيق.",
   "module.always_on": "هذا التطبيق مفعّل دائمًا ولا يمكن إيقافه.",
-
   "validation.must_be_positive": "يجب أن تكون القيمة أكبر من صفر.",
   "validation.must_not_be_negative": "لا يمكن أن تكون القيمة سالبة.",
   "validation.discount_too_large": "الخصم أكبر من المبلغ.",
@@ -93,7 +84,6 @@
   "customer.phone_taken": "يوجد عميل آخر بنفس رقم الهاتف.",
   "customer.has_balance": "لدى هذا العميل رصيد مستحق أو مدفوع مقدمًا ولا يمكن حذفه.",
   "customer.credit_limit_exceeded": "سيتجاوز هذا حد الائتمان المسموح للعميل.",
-
   "validation.image_format": "ارفع صورة بصيغة PNG أو JPEG أو WebP.",
   "validation.image_too_large": "يجب ألا يتجاوز حجم الصورة 2 ميغابايت.",
   "validation.duplicate": "لا يمكن تكرار الإدخال.",
@@ -128,10 +118,15 @@
   "adjustment.not_found": "تسوية المخزون غير موجودة.",
   "attachment.not_found": "المرفق غير موجود.",
   "document.not_found": "المستند غير موجود.",
-
   "validation.discount_over_limit": "هذا الخصم يتجاوز الحد المسموح لدورك.",
   "validation.overpaid": "المدفوعات أكبر من إجمالي الفاتورة.",
   "sales.not_found": "فاتورة البيع غير موجودة.",
   "sales.read_only": "لا يمكن تعديل الفواتير المرحّلة.",
-  "sales.walk_in_must_pay": "يجب على العميل العابر دفع المبلغ كاملًا. اختر عميلًا للبيع بالآجل."
+  "sales.walk_in_must_pay": "يجب على العميل العابر دفع المبلغ كاملًا. اختر عميلًا للبيع بالآجل.",
+  "validation.category_cycle": "لا يمكن أن تكون الفئة داخل نفسها أو داخل إحدى فئاتها الفرعية.",
+  "category.has_children": "لهذه الفئة فئات فرعية. انقلها أولًا.",
+  "stock_location.not_found": "موقع المخزون غير موجود.",
+  "stock_location.code_taken": "هذا الرمز مستخدم لموقع مخزون آخر.",
+  "stock_location.name_taken": "يوجد في هذا الفرع موقع بهذا الاسم.",
+  "company.code_taken": "رمز الشركة هذا مستخدم بالفعل."
 }

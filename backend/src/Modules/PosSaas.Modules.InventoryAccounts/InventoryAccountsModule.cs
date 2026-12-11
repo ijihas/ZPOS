@@ -37,6 +37,7 @@ public sealed class InventoryAccountsModule : IModule
         services.AddScoped<StockLedger>();
         services.AddScoped<ItemService>();
         services.AddScoped<MasterDataService>();
+        services.AddScoped<StockLocationService>();
         services.AddScoped<PurchaseLines>();
         services.AddScoped<PurchaseOrderService>();
         services.AddScoped<PurchaseInvoiceService>();

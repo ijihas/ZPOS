@@ -26,6 +26,8 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
         b.ConfigureBase();
         b.Property(e => e.Name).HasMaxLength(100).IsRequired();
         b.Property(e => e.NameAr).HasMaxLength(100);
+        b.Property(e => e.IsActive).HasDefaultValue(true);
+        b.HasOne<Category>().WithMany().HasForeignKey(e => e.ParentId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(e => new { e.TenantId, e.Name }).IsUnique().HasFilter("NOT \"IsDeleted\"");
     }
 }
@@ -123,6 +125,21 @@ internal sealed class ItemStockConfiguration : IEntityTypeConfiguration<ItemStoc
         b.Property(e => e.Value).Money();
         // Plain unique index: the target of the "ensure row" upsert before the row lock.
         b.HasIndex(e => new { e.TenantId, e.BranchId, e.ItemId }).IsUnique().HasDatabaseName("IX_item_stocks_key");
+    }
+}
+
+internal sealed class StockLocationConfiguration : IEntityTypeConfiguration<StockLocation>
+{
+    public void Configure(EntityTypeBuilder<StockLocation> b)
+    {
+        b.ToTable("stock_locations", "inventory");
+        b.ConfigureBase();
+        b.Property(e => e.Code).HasMaxLength(40).IsRequired();
+        b.Property(e => e.Name).HasMaxLength(100).IsRequired();
+        b.Property(e => e.Type).HasConversion<string>().HasMaxLength(16);
+        b.Property(e => e.IsActive).HasDefaultValue(true);
+        b.HasIndex(e => new { e.TenantId, e.Code }).IsUnique().HasFilter("NOT \"IsDeleted\"");
+        b.HasIndex(e => new { e.TenantId, e.BranchId, e.Name }).IsUnique().HasFilter("NOT \"IsDeleted\"");
     }
 }
 
