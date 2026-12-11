@@ -3,15 +3,29 @@ using PosSaas.SharedKernel;
 
 namespace PosSaas.Customers.Domain;
 
+public enum CustomerType
+{
+    Retail,
+    Wholesale,
+    Vip,
+}
+
 public sealed class Customer : BaseEntity
 {
+    /// <summary>CUS-000001…: given on creation when none is entered; unique per company.</summary>
+    public string Code { get; set; } = string.Empty;
+
     public string Name { get; set; } = string.Empty;
+    public string? NameAr { get; set; }
 
     /// <summary>Normalized (see <see cref="CustomerPhones"/>); unique among the company's live customers.</summary>
     public string Phone { get; set; } = string.Empty;
 
     public string? AlternatePhone { get; set; }
+    public string? WhatsApp { get; set; }
     public string? Email { get; set; }
+    public CustomerType Type { get; set; } = CustomerType.Retail;
+    public string? Country { get; set; }
 
     /// <summary>Customer GSTIN (India, B2B) or TRN (GCC).</summary>
     public string? TaxNumber { get; set; }
@@ -27,6 +41,17 @@ public sealed class Customer : BaseEntity
 
     /// <summary>Optional limit for buying on credit (khata); null means no limit.</summary>
     public decimal? CreditLimit { get; set; }
+
+    /// <summary>Days the customer has to pay an invoice on credit (0 = due on receipt).</summary>
+    public int PaymentTermsDays { get; set; }
+
+    /// <summary>What the customer owed when added; part of <see cref="Balance"/>.</summary>
+    public decimal OpeningBalance { get; set; }
+
+    public int LoyaltyPoints { get; set; }
+
+    /// <summary>Inactive customers stay on old documents but are not offered for new sales.</summary>
+    public bool IsActive { get; set; } = true;
 
     /// <summary>
     /// What the customer owes (positive) or has in advance (negative). Maintained by ledger postings, which arrive with

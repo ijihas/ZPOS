@@ -22,6 +22,8 @@ export type Company = {
   status: CompanyStatus
   activeAppCount: number
   activeUserCount: number
+  /** ISO 4217, e.g. "AED". */
+  currency?: string
 }
 
 /** An application from the catalogue with its status for one company. Name/description come from i18n (apps.<key>). */

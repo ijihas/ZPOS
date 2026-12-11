@@ -12,7 +12,14 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     {
         builder.ToTable("customers", "customers");
         builder.ConfigureBase();
+        builder.Property(e => e.Code).HasMaxLength(40).IsRequired();
         builder.Property(e => e.Name).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.NameAr).HasMaxLength(200);
+        builder.Property(e => e.WhatsApp).HasMaxLength(20);
+        builder.Property(e => e.Type).HasConversion<string>().HasMaxLength(16);
+        builder.Property(e => e.Country).HasMaxLength(100);
+        builder.Property(e => e.OpeningBalance).HasPrecision(18, 2);
+        builder.Property(e => e.IsActive).HasDefaultValue(true);
         builder.Property(e => e.Phone).HasMaxLength(20).IsRequired();
         builder.Property(e => e.AlternatePhone).HasMaxLength(20);
         builder.Property(e => e.Email).HasMaxLength(256);
@@ -24,6 +31,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(e => e.CreditLimit).HasPrecision(18, 2);
         builder.Property(e => e.Balance).HasPrecision(18, 2);
         builder.HasIndex(e => new { e.TenantId, e.Phone }).IsUnique().HasFilter("NOT \"IsDeleted\"");
+        builder.HasIndex(e => new { e.TenantId, e.Code }).IsUnique().HasFilter("NOT \"IsDeleted\"");
         builder.HasIndex(e => new { e.TenantId, e.Name });
         builder.HasIndex(e => e.Tags).HasMethod("gin");
         builder.HasMany(e => e.Addresses).WithOne().HasForeignKey(a => a.CustomerId).OnDelete(DeleteBehavior.Cascade);

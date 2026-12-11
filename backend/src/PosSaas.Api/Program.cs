@@ -107,6 +107,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database", tags: ["ready"]);
 builder.Services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
 builder.Services.AddSingleton<DevDataSeeder>();
+builder.Services.AddSingleton<PosSaas.SharedKernel.Localization.IMessageLocalizer, PosSaas.Api.Localization.MessageLocalizer>();
 
 var app = builder.Build();
 

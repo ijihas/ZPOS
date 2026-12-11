@@ -1,12 +1,14 @@
-// i18next setup: en/ar resources (namespaces: dashboard, common, auth, masters), persisted language choice and <html dir/lang> sync for RTL.
+// i18next setup: en/ar resources (namespaces: dashboard, common, auth, masters, customers), persisted language choice and <html dir/lang> sync for RTL.
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import arAuth from '@/locales/ar/auth.json'
 import arCommon from '@/locales/ar/common.json'
+import arCustomers from '@/locales/ar/customers.json'
 import arDashboard from '@/locales/ar/dashboard.json'
 import arMasters from '@/locales/ar/masters.json'
 import enAuth from '@/locales/en/auth.json'
 import enCommon from '@/locales/en/common.json'
+import enCustomers from '@/locales/en/customers.json'
 import enDashboard from '@/locales/en/dashboard.json'
 import enMasters from '@/locales/en/masters.json'
 
@@ -47,8 +49,8 @@ function applyDocumentLanguage(language: string) {
 
 void i18n.use(initReactI18next).init({
   resources: {
-    en: { dashboard: enDashboard, common: enCommon, auth: enAuth, masters: enMasters },
-    ar: { dashboard: arDashboard, common: arCommon, auth: arAuth, masters: arMasters },
+    en: { dashboard: enDashboard, common: enCommon, auth: enAuth, masters: enMasters, customers: enCustomers },
+    ar: { dashboard: arDashboard, common: arCommon, auth: arAuth, masters: arMasters, customers: arCustomers },
   },
   lng: initial,
   fallbackLng: 'en',

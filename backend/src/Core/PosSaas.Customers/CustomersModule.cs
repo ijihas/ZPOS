@@ -6,6 +6,7 @@ using PosSaas.Infrastructure.Persistence;
 using PosSaas.Customers.Application;
 using PosSaas.Customers.Endpoints;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Numbering;
 using PosSaas.SharedKernel.Permissions;
 
 namespace PosSaas.Customers;
@@ -20,6 +21,7 @@ public sealed class CustomersModule : IModule
     {
         services.AddEntityConfigurationsFrom(typeof(CustomersModule).Assembly);
         services.AddPermissions(CustomersPermissions.Definitions);
+        services.AddDocumentTypes(new DocumentTypeDefinition(CustomerService.CodeDocumentType, "CUS", IncludeBranchCode: false, IncludeFinancialYear: false));
         services.AddScoped<CustomerService>();
         services.AddScoped<ICustomerLedger, CustomerLedger>();
     }

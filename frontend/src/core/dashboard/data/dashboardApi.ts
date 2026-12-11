@@ -11,6 +11,7 @@ type ServerCompany = {
   name: string
   code: string
   industry: string | null
+  currency: string
   status: Company['status']
   logoUrl: string | null
   activeAppCount: number
@@ -39,6 +40,7 @@ const toCompany = (c: ServerCompany): Company => ({
   status: c.status,
   activeAppCount: c.activeAppCount,
   activeUserCount: c.activeUserCount,
+  currency: c.currency,
 })
 
 export async function getMyCompanies(): Promise<Company[]> {

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using PosSaas.Customers.Application;
 using PosSaas.SharedKernel.Http;
+using PosSaas.SharedKernel.Localization;
 using PosSaas.SharedKernel.Permissions;
 using Microsoft.EntityFrameworkCore;
 using PosSaas.Customers.Domain;
@@ -58,8 +59,13 @@ internal static class CustomersEndpoints
             return Results.Ok(new SearchPageResponse<SearchRecordResponse>(rows, page, pageSize, hasMore));
         });
 
-        group.MapGet("/", async (string? search, string? tag, int? page, int? pageSize, CustomerService s, CancellationToken ct) =>
-                TypedResults.Ok(await s.SearchAsync(search, tag, page ?? 1, pageSize ?? 25, ct)))
+        group.MapGet("/summary", async (CustomerService s, CancellationToken ct) => TypedResults.Ok(await s.SummaryAsync(ct)))
+            .RequirePermission(CustomersPermissions.View);
+        group.MapPost("/import", async (ImportCustomersRequest r, CustomerService s, IMessageLocalizer messages, CancellationToken ct) =>
+                (await s.ImportAsync(r, messages.Translate, ct)).ToHttp())
+            .RequirePermission(CustomersPermissions.Manage);
+        group.MapGet("/", async (string? search, string? tag, int? page, int? pageSize, CustomerType? type, bool? active, CustomerService s, CancellationToken ct) =>
+                TypedResults.Ok(await s.SearchAsync(search, tag, page ?? 1, pageSize ?? 25, ct, type, active)))
             .RequirePermission(CustomersPermissions.View);
         group.MapGet("/lookup", async (string phone, CustomerService s, CancellationToken ct) => (await s.LookupByPhoneAsync(phone, ct)).ToHttp())
             .RequirePermission(CustomersPermissions.View);

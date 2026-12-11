@@ -94,11 +94,19 @@ public sealed class NumberingService(AppDbContext db, ITenantContext context, Do
         var rule = RuleOrDefault(await db.Set<NumberingRule>().ToDictionaryAsync(r => r.DocumentType, ct), type);
         var year = NumberFormat.FinancialYear(NumberFormat.LocalDate(date, company.Timezone), settings.FinancialYearStartMonth);
 
-        var number = await IncrementAsync(branchId, type.Key, year, ct);
+        // A number without the year (e.g. supplier codes) never restarts: one counter for all years.
+        var number = await IncrementAsync(branchId, type.Key, rule.IncludeFinancialYear ? year : AllYears, ct);
         return NumberFormat.Format(rule.Prefix, rule.IncludeBranchCode ? branchCode : null, rule.IncludeFinancialYear ? year : null, number, rule.Padding);
     }
 
-    /// <summary>Atomically takes the next number: inserts 1 for a new key, otherwise increments and returns the row's value.</summary>
+    /// <summary>Counter key for numbers that do not include the financial year.</summary>
+    public const string AllYears = "all";
+
+    /// <summary>
+    /// Atomically takes the next number: increments the key's row, or inserts it. A new yearly row starts at 1; a new
+    /// all-years row starts after the highest number the type already used at the branch (yearly counters kept from
+    /// before, so codes never repeat).
+    /// </summary>
     private async Task<long> IncrementAsync(Guid branchId, string documentType, string year, CancellationToken ct)
     {
         var tenantId = context.TenantId;
@@ -106,7 +114,12 @@ public sealed class NumberingService(AppDbContext db, ITenantContext context, Do
         var now = clock.GetUtcNow().UtcDateTime;
         var rows = await db.Database.SqlQuery<long>($"""
             INSERT INTO tenancy.document_sequences ("Id", "TenantId", "BranchId", "DocumentType", "FinancialYear", "LastNumber", "CreatedAt", "IsDeleted")
-            VALUES ({id}, {tenantId}, {branchId}, {documentType}, {year}, 1, {now}, FALSE)
+            VALUES ({id}, {tenantId}, {branchId}, {documentType}, {year},
+                    CASE WHEN {year} = {AllYears}
+                         THEN COALESCE((SELECT MAX(s."LastNumber") FROM tenancy.document_sequences s
+                                        WHERE s."TenantId" = {tenantId} AND s."BranchId" = {branchId} AND s."DocumentType" = {documentType}), 0) + 1
+                         ELSE 1 END,
+                    {now}, FALSE)
             ON CONFLICT ("TenantId", "BranchId", "DocumentType", "FinancialYear")
             DO UPDATE SET "LastNumber" = document_sequences."LastNumber" + 1, "UpdatedAt" = {now}
             RETURNING "LastNumber" AS "Value"
