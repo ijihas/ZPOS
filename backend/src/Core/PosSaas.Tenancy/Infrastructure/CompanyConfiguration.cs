@@ -18,7 +18,21 @@ internal sealed class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(e => e.BusinessType).HasConversion<string>().HasMaxLength(32);
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(16);
         builder.Property(e => e.Plan).HasConversion<string>().HasMaxLength(16);
-        builder.Property(e => e.LogoUrl).HasMaxLength(1024);
+        builder.Property(e => e.LogoUrl).HasColumnType("text");
         builder.Property(e => e.DefaultLanguage).HasMaxLength(5).IsRequired();
+        builder.Property(e => e.ContactPerson).HasMaxLength(200);
+        builder.Property(e => e.MobileNumber).HasMaxLength(32);
+        builder.Property(e => e.WhatsAppNumber).HasMaxLength(32);
+        builder.Property(e => e.EmailAddress).HasMaxLength(320);
+        builder.Property(e => e.Website).HasMaxLength(2048);
+        builder.Property(e => e.CountryCode).HasMaxLength(2);
+        builder.Property(e => e.StateRegion).HasMaxLength(100);
+        builder.Property(e => e.City).HasMaxLength(100);
+        builder.Property(e => e.AddressLine1).HasMaxLength(200);
+        builder.Property(e => e.AddressLine2).HasMaxLength(200);
+        builder.Property(e => e.PostalCode).HasMaxLength(32);
+        builder.Property(e => e.BaseCurrency).HasMaxLength(3);
+        builder.Property(e => e.TaxType).HasMaxLength(16);
+        builder.Property(e => e.TaxRegistrationNumber).HasMaxLength(64);
     }
 }

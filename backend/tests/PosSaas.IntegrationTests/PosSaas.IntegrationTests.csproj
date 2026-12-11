@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\PosSaas.Api\PosSaas.Api.csproj" />
+    <ProjectReference Include="..\..\src\Core\PosSaas.Accounting\PosSaas.Accounting.csproj" />
   </ItemGroup>
 
   <ItemGroup>

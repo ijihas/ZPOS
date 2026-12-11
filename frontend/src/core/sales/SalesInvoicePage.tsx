@@ -56,6 +56,7 @@ export default function SalesInvoicePage() {
     'Bank Transfer': { selected: false, amount: '0.000' },
     Credit: { selected: false, amount: '0.000' },
   })
+  const [creditPaymentEnabled, setCreditPaymentEnabled] = useState(false)
   const [notes, setNotes] = useState('')
   const [status, setStatus] = useState<'Draft' | 'Posted'>(selectedInvoice?.status ?? 'Draft')
   const [message, setMessage] = useState('')
@@ -82,6 +83,10 @@ export default function SalesInvoicePage() {
     setShowProductGrid(false)
   }
   const updatePayment = (method: string, changes: Partial<{ selected: boolean; amount: string }>) => setPayments((items) => ({ ...items, [method]: { ...items[method], ...changes } }))
+  const toggleCreditPayment = (enabled: boolean) => {
+    setCreditPaymentEnabled(enabled)
+    if (!enabled) updatePayment('Credit', { selected: false, amount: '0.000' })
+  }
 
   const saveCurrentInvoice = (nextStatus: 'Draft' | 'Posted') => {
     saveInvoice({ id: recordId, number: invoiceNumber, customer, date: invoiceDate, employee, total, status: nextStatus })
@@ -94,6 +99,20 @@ export default function SalesInvoicePage() {
   const postInvoice = () => {
     saveCurrentInvoice('Posted')
     setMessage('Invoice posted in this preview.')
+  }
+  const saveAndStartNewInvoice = () => {
+    saveCurrentInvoice('Draft')
+    setRecordId(createInvoiceId())
+    setInvoiceNumber(nextInvoiceNumber())
+    setLines(initialLines)
+    setCustomer('Al Noor Supermarket W.L.L.')
+    setInvoiceDate('2026-12-10')
+    setEmployee('Mohammed R')
+    setNotes('')
+    setCreditPaymentEnabled(false)
+    updatePayment('Credit', { selected: false, amount: '0.000' })
+    setStatus('Draft')
+    setMessage('Invoice saved. A new invoice is ready.')
   }
 
   return (
@@ -110,7 +129,7 @@ export default function SalesInvoicePage() {
           <div className="flex flex-wrap items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={() => navigate('/sales/invoices')}>Cancel</Button>
             <Button size="sm" variant="outline" onClick={saveDraft}>Save Draft</Button>
-            <Button size="sm" variant="outline" onClick={() => { saveCurrentInvoice('Draft'); setRecordId(createInvoiceId()); setInvoiceNumber(nextInvoiceNumber()); setLines(initialLines); setCustomer('Al Noor Supermarket W.L.L.'); setInvoiceDate('2026-12-10'); setEmployee('Mohammed R'); setNotes(''); setStatus('Draft'); setMessage('Invoice saved. A new invoice is ready.') }}><Plus size={13}/>Save &amp; New</Button>
+            <Button size="sm" variant="outline" onClick={saveAndStartNewInvoice}><Plus size={13}/>Save &amp; New</Button>
             <Button size="sm" onClick={postInvoice}>Post Invoice</Button>
             <Button size="sm" variant="outline" aria-label="More actions" onClick={() => setMessage('Additional invoice actions will be available when invoice storage is connected.')}><MoreHorizontal size={16}/></Button>
           </div>
@@ -154,7 +173,7 @@ export default function SalesInvoicePage() {
                   <Search size={17} className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter' && matches[0]) addProduct(matches[0]) }} placeholder="Search product, SKU or barcode" className="h-8 w-full rounded-lg border border-slate-300 ps-9 pe-3 text-xs outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100" />
                 </label>
-                <Button size="sm" variant="outline" onClick={() => setShowProductGrid((visible) => !visible)}><Database size={14} /> Get Items From <ChevronDown size={12} /></Button>
+                <Button size="sm" variant="outline" disabled title="Quotation, Sales Order, and Delivery Note data is not connected yet." aria-label="Get Items From unavailable until source document modules are connected"><Database size={14} /> Get Items From <ChevronDown size={12} /></Button>
                 <Button size="sm" onClick={() => setShowProductGrid((visible) => !visible)}><Plus size={14} /> Add Item</Button>
                 <Button size="sm" variant="outline" onClick={() => setMessage('Import is a preview-only action.') }><Upload size={14} /> Import</Button>
                 <Button size="sm" variant="outline" onClick={() => setLines([])}><Trash2 size={13} className="text-red-600" /> Clear</Button>
@@ -216,9 +235,13 @@ export default function SalesInvoicePage() {
 
             <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center gap-2.5 px-3 py-2"><CreditCard size={15} /><h2 className="text-[13px] font-bold">Payment Details</h2></div>
+              <label className="mx-2.5 mb-2 flex cursor-pointer items-center gap-2 rounded-lg bg-blue-50 px-2.5 py-2 text-[11px] font-medium text-slate-700">
+                <input type="checkbox" checked={creditPaymentEnabled} onChange={(event) => toggleCreditPayment(event.target.checked)} className="size-3.5 accent-blue-600" />
+                Enable Credit payment for this sale
+              </label>
               <div className="mx-2.5 grid grid-cols-[16px_1fr_78px] items-center gap-1.5 rounded-t-lg bg-slate-100 px-2 py-1.5 text-[10px] font-semibold text-slate-700"><span /><span>Payment Mode</span><span className="text-right">Amount</span></div>
               <div className="mx-2.5 divide-y divide-slate-200">
-                {Object.entries(payments).map(([method, payment]) => <label key={method} className="grid cursor-pointer grid-cols-[16px_1fr_78px] items-center gap-1.5 py-1 text-[11px]"><input type="checkbox" checked={payment.selected} onChange={(event) => updatePayment(method, { selected: event.target.checked })} className="size-3.5 accent-blue-600" /><span className="flex items-center gap-1"><PaymentIcon method={method} />{method}</span><input aria-label={`${method} payment amount`} type="number" min="0" step="0.001" value={payment.amount} disabled={!payment.selected} onChange={(event) => updatePayment(method, { amount: event.target.value })} className="h-7 w-full rounded-md border border-slate-300 px-1 text-right tabular-nums disabled:bg-slate-50 disabled:text-slate-400" /></label>)}
+                {Object.entries(payments).filter(([method]) => method !== 'Credit' || creditPaymentEnabled).map(([method, payment]) => <label key={method} className="grid cursor-pointer grid-cols-[16px_1fr_78px] items-center gap-1.5 py-1 text-[11px]"><input type="checkbox" checked={payment.selected} onChange={(event) => updatePayment(method, { selected: event.target.checked })} className="size-3.5 accent-blue-600" /><span className="flex items-center gap-1"><PaymentIcon method={method} />{method}</span><input aria-label={`${method} payment amount`} type="number" min="0" step="0.001" value={payment.amount} disabled={!payment.selected} onChange={(event) => updatePayment(method, { amount: event.target.value })} className="h-7 w-full rounded-md border border-slate-300 px-1 text-right tabular-nums disabled:bg-slate-50 disabled:text-slate-400" /></label>)}
               </div>
               <div className="m-2.5 space-y-0.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px]"><SummaryRow label="Collected Amount" value={`${currencyCode} ${currency(paid)}`} positive /><SummaryRow label="Balance Due" value={`${currencyCode} ${currency(balance)}`} /></div>
             </section>
@@ -228,7 +251,7 @@ export default function SalesInvoicePage() {
 
       <footer className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-2 py-3 backdrop-blur lg:px-4">
         <div className="flex items-center gap-3 text-sm text-slate-500"><span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-800"><span className="size-2 rounded-full bg-emerald-600" /> Online</span><span className="hidden items-center gap-1.5 sm:inline-flex"><Check size={16} className="text-emerald-700" /> All changes saved</span></div>
-        <div className="flex flex-wrap justify-end gap-2"><Button size="sm" variant="outline" onClick={() => navigate('/sales/invoices')}>Cancel</Button><Button size="sm" variant="outline" onClick={saveDraft}><Database size={14} /> Save Draft</Button><Button size="sm" variant="outline" onClick={() => { saveCurrentInvoice('Draft'); setRecordId(createInvoiceId()); setInvoiceNumber(nextInvoiceNumber()); setLines(initialLines); setCustomer('Al Noor Supermarket W.L.L.'); setInvoiceDate('2026-12-10'); setEmployee('Mohammed R'); setNotes(''); setStatus('Draft'); setMessage('Invoice saved. A new invoice is ready.') }}><Plus size={14} /> Save & New</Button><Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={14} /> Print</Button><Button size="sm" onClick={postInvoice}><Check size={14} /> Post Invoice</Button></div>
+        <div className="flex flex-wrap justify-end gap-2"><Button size="sm" variant="outline" onClick={() => navigate('/sales/invoices')}>Cancel</Button><Button size="sm" variant="outline" onClick={saveDraft}><Database size={14} /> Save Draft</Button><Button size="sm" variant="outline" onClick={saveAndStartNewInvoice}><Plus size={14} /> Save & New</Button><Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={14} /> Print</Button><Button size="sm" onClick={postInvoice}><Check size={14} /> Post Invoice</Button></div>
       </footer>
     </div>
   )

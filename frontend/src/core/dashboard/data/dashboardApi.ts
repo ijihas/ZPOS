@@ -1,6 +1,7 @@
-// Dashboard data access. Mock implementation with a simulated delay; replace bodies with api.get/post calls later.
+// Dashboard data access: use live company endpoints when a bearer token exists; preserve the unauthenticated preview fixture.
 import { mockCatalogue, mockCompanies, mockCompanyModules } from './mockData'
 import type { AppModule, BusinessType, Company } from './types'
+import { api, getAuthToken } from '@/shared/api/client'
 
 const MOCK_DELAY_MS = 400
 
@@ -15,8 +16,15 @@ function countActive(companyId: string): number {
   return Object.values(statusesFor(companyId)).filter((s) => s === 'Active').length
 }
 
-/** Later: api.get<Company[]>('/companies/mine') */
-export function getMyCompanies(): Promise<Company[]> {
+export async function getMyCompanies(): Promise<Company[]> {
+  if (getAuthToken()) {
+    const companies = await api.get<Company[]>('/companies/mine')
+    return companies.map(company => ({
+      ...company,
+      activeAppCount: company.activeAppCount ?? 0,
+      activeUserCount: company.activeUserCount ?? 0,
+    }))
+  }
   if (simulateNoCompanies()) return delay([])
   return delay(mockCompanies.map((c) => ({ ...c, activeAppCount: countActive(c.id) })))
 }
@@ -33,6 +41,32 @@ export function getAppCatalogue(): Promise<Omit<AppModule, 'status'>[]> {
 }
 
 export type NewCompany = { name: string; appKeys: string[] }
+export type CompanySetup = {
+  name: string
+  businessType: BusinessType
+  contactPerson: string
+  mobileNumber: string
+  whatsappNumber: string
+  emailAddress: string
+  website: string
+  logoUrl: string
+  countryCode: string
+  stateRegion: string
+  city: string
+  addressLine1: string
+  addressLine2: string
+  postalCode: string
+  baseCurrency: string
+  financialYearStartDate: string
+  financialYearEndDate: string
+  branchName: string
+  branchCode: string
+  taxType: 'VAT' | 'GST' | 'SalesTax' | 'NoTax'
+  taxRegistrationNumber: string
+  defaultTaxRate: number | null
+  taxInclusivePricing: boolean
+  taxExclusivePricing: boolean
+}
 
 export class CreateCompanyError extends Error {
   readonly code: 'company.name_required' | 'company.apps_required' | 'module.requires'
@@ -79,7 +113,17 @@ export async function createCompany({ name, appKeys }: NewCompany): Promise<Comp
     status: 'Active' as const,
     activeUserCount: 1,
   }
+
   mockCompanies.push(company)
   mockCompanyModules[id] = Object.fromEntries(keys.map((k) => [k, 'Active' as const]))
   return { ...company, activeAppCount: keys.length }
+}
+
+export function createCompanyProfile(company: CompanySetup): Promise<Company> {
+  return api.post<Company>('/companies', {
+    ...company,
+    financialYearStartDate: company.financialYearStartDate || null,
+    financialYearEndDate: company.financialYearEndDate || null,
+    defaultTaxRate: company.defaultTaxRate,
+  })
 }

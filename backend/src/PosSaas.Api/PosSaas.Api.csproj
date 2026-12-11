@@ -15,6 +15,9 @@
     <ProjectReference Include="..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
     <ProjectReference Include="..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Accounting\PosSaas.Accounting.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Inventory\PosSaas.Inventory.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Taxes\PosSaas.Taxes.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Identity\PosSaas.Identity.csproj" />
     <ProjectReference Include="..\Core\PosSaas.ModuleRegistry\PosSaas.ModuleRegistry.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Catalog\PosSaas.Catalog.csproj" />

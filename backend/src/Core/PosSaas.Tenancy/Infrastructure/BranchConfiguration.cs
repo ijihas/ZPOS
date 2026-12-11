@@ -16,5 +16,8 @@ internal sealed class BranchConfiguration : IEntityTypeConfiguration<Branch>
         builder.Property(e => e.Code).HasMaxLength(32);
         builder.HasOne<Company>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(e => e.TenantId).IsUnique().HasFilter("\"IsHeadOffice\" AND NOT \"IsDeleted\"").HasDatabaseName("IX_branches_single_head_office");
+        builder.HasIndex(e => new { e.TenantId, e.Code }).IsUnique()
+            .HasFilter("\"Code\" IS NOT NULL AND \"IsDeleted\" = false")
+            .HasDatabaseName("IX_branches_tenant_code");
     }
 }

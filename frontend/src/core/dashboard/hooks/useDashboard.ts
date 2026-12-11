@@ -1,6 +1,6 @@
 // TanStack Query hooks over dashboardApi; components use these, never the API module directly.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createCompany, getAppCatalogue, getCompanyModules, getMyCompanies } from '../data/dashboardApi'
+import { createCompany, createCompanyProfile, getAppCatalogue, getCompanyModules, getMyCompanies } from '../data/dashboardApi'
 
 export const dashboardKeys = {
   companies: ['dashboard', 'companies'] as const,
@@ -28,6 +28,14 @@ export function useCreateCompany() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: createCompany,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardKeys.companies }),
+  })
+}
+
+export function useCreateCompanyProfile() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: createCompanyProfile,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dashboardKeys.companies }),
   })
 }

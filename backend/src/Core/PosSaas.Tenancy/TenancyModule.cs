@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PosSaas.Infrastructure.Persistence;
 using PosSaas.Tenancy.Endpoints;
+using PosSaas.Tenancy.Application;
 using PosSaas.SharedKernel;
 
 namespace PosSaas.Tenancy;
@@ -17,7 +18,13 @@ public sealed class TenancyModule : IModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddEntityConfigurationsFrom(typeof(TenancyModule).Assembly);
+        services.AddScoped<VoucherSeriesProvisioner>();
+        services.AddScoped<IVoucherNumberAllocator, VoucherNumberAllocator>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapTenancyEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapTenancyEndpoints();
+        endpoints.MapVoucherSeriesEndpoints();
+    }
 }

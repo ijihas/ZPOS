@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router'
 import { AlertTriangle, Ban, Check, CircleDollarSign, ImagePlus, Menu, Package, Pencil, Plus, Printer, Search, Trash2 } from 'lucide-react'
 
@@ -24,7 +24,7 @@ const inputClass = 'h-9 w-full rounded-lg border border-slate-200 bg-white px-2.
 
 export default function CatalogPage() {
   const { sidebarVisible, setSidebarVisible } = useOutletContext<{ sidebarVisible: boolean; setSidebarVisible: React.Dispatch<React.SetStateAction<boolean>> }>()
-  const [products, setProducts] = useState(initialProducts)
+  const [products, setProducts] = useState<Product[]>(() => { try { const stored = JSON.parse(localStorage.getItem('businesshub.products') ?? 'null'); if (Array.isArray(stored)) return stored as Product[] } catch { /* Use the starter catalog when saved data is unavailable. */ } return initialProducts })
   const [form, setForm] = useState<ProductForm>(makeBlank())
   const [editingId, setEditingId] = useState<number | null>(null)
   const [view, setView] = useState<'list' | 'form'>('list')
@@ -32,6 +32,8 @@ export default function CatalogPage() {
   const [page, setPage] = useState(1)
   const [notice, setNotice] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
+
+  useEffect(() => { try { localStorage.setItem('businesshub.products', JSON.stringify(products)) } catch { /* Product edits remain available for this session. */ } }, [products])
 
   const filtered = useMemo(() => products.filter(product => `${product.name} ${product.code} ${product.barcode} ${product.category}`.toLowerCase().includes(query.toLowerCase())), [products, query])
   const pageSize = 50

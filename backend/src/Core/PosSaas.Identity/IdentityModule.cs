@@ -26,5 +26,9 @@ public sealed class IdentityModule : IModule
         services.AddScoped<ICompanyMembershipDirectory, CompanyMembershipDirectory>();
     }
 
-    public void MapEndpoints(IEndpointRouteBuilder endpoints) => endpoints.MapIdentityEndpoints();
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapIdentityEndpoints();
+        endpoints.MapNavigationEndpoints();
+    }
 }

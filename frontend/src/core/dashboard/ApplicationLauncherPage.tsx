@@ -1,11 +1,11 @@
 // Application Launcher (route "/"): pick a company and open its enabled applications, or create a company with its apps.
-import { Building2, Plus } from 'lucide-react'
+import { Building2, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { Button, TopBar } from '@/shared/ui'
 import { ApplicationsGrid } from './components/ApplicationsGrid'
 import { CompanyCard } from './components/CompanyCard'
-import { CreateCompanyModal } from './components/CreateCompanyModal'
 import { WelcomeHeader } from './components/WelcomeHeader'
 import type { Company } from './data/types'
 import { useCompanyModules, useMyCompanies } from './hooks/useDashboard'
@@ -16,9 +16,9 @@ const UNREAD_NOTIFICATIONS = 3
 
 export default function ApplicationLauncherPage() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const companies = useMyCompanies()
   const [selectedId, setSelectedId] = useState<string>()
-  const [createOpen, setCreateOpen] = useState(false)
   const [appQuery, setAppQuery] = useState('')
 
   const list = companies.data ?? []
@@ -28,17 +28,15 @@ export default function ApplicationLauncherPage() {
   const openCompany = (company: Company) => console.info('[launcher] open company', company.code, company.id)
   const isEmpty = companies.isSuccess && list.length === 0
 
-  return (
+  return <>
     <div className="min-h-full bg-page">
-      <TopBar userName={USER.fullName} unreadNotifications={UNREAD_NOTIFICATIONS} current={t('topBar.launcher')}
-        search={isEmpty ? undefined : { value: appQuery, onChange: setAppQuery, placeholder: t('apps.searchPlaceholder') }}
-      />
+      <TopBar userName={USER.fullName} unreadNotifications={UNREAD_NOTIFICATIONS} current={t('topBar.launcher')}/>
 
       <main className="mx-auto max-w-[1280px] space-y-6 px-4 py-6 sm:px-6">
         <WelcomeHeader name={USER.firstName} />
 
         {isEmpty ? (
-          <EmptyState onCreate={() => setCreateOpen(true)} />
+          <EmptyState onCreate={() => navigate('/companies/new')} />
         ) : (
           <>
             <CompanyCard
@@ -47,9 +45,13 @@ export default function ApplicationLauncherPage() {
               loading={companies.isPending}
               onSelect={setSelectedId}
               onOpen={openCompany}
-              onCreate={() => setCreateOpen(true)}
+              onCreate={() => navigate('/companies/new')}
             />
             <div>
+              <label className="mb-3 flex h-9 max-w-sm items-center gap-2 rounded-lg border border-line bg-white px-3 text-muted">
+                <Search size={15}/>
+                <input aria-label="Search applications" value={appQuery} onChange={event => setAppQuery(event.target.value)} placeholder={t('apps.searchPlaceholder')} className="w-full bg-transparent text-xs text-ink outline-none"/>
+              </label>
               <ApplicationsGrid
                 company={selected}
                 apps={modules.data ?? []}
@@ -68,16 +70,8 @@ export default function ApplicationLauncherPage() {
         )}
       </main>
 
-      <CreateCompanyModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(company) => {
-          setSelectedId(company.id)
-          setAppQuery('')
-        }}
-      />
     </div>
-  )
+  </>
 }
 
 function EmptyState({ onCreate }: { onCreate: () => void }) {

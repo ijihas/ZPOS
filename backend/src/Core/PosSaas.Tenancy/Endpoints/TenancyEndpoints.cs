@@ -1,4 +1,4 @@
-// Company endpoints under /api/companies: list my companies, create a company (placeholder logic).
+// Company endpoints under /api/companies: list a user's companies and atomically create a company.
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -46,7 +46,7 @@ internal static class TenancyEndpoints
             roles[c.Id], appCounts.GetValueOrDefault(c.Id), userCounts.GetValueOrDefault(c.Id))).ToList());
     }
 
-    private static async Task<Results<Created<MyCompanyResponse>, ValidationProblem, Conflict<ProblemHttpResult>>> CreateCompany(
+    private static async Task<IResult> CreateCompany(
         CreateCompanyRequest request,
         ITenantContext context,
         AppDbContext db,
@@ -54,35 +54,84 @@ internal static class TenancyEndpoints
         CancellationToken ct)
     {
         var language = request.DefaultLanguage ?? Languages.English;
-        var errors = new Dictionary<string, string[]>();
-        if (string.IsNullOrWhiteSpace(request.Name)) errors["name"] = ["Name is required."];
-        if (string.IsNullOrWhiteSpace(request.Code)) errors["code"] = ["Code is required."];
-        if (!Languages.Supported.Contains(language)) errors["defaultLanguage"] = ["Must be 'en' or 'ar'."];
+        var errors = CompanyCreationRules.Validate(request);
         if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
 
-        var code = request.Code.Trim().ToUpperInvariant();
+        var company = new Company();
+        var code = string.IsNullOrWhiteSpace(request.Code)
+            ? $"CO-{company.Id.ToString("N")[..8].ToUpperInvariant()}"
+            : request.Code.Trim().ToUpperInvariant();
         if (await db.Set<Company>().AnyAsync(c => c.Code == code, ct))
         {
             return TypedResults.Conflict(TypedResults.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: $"Company code '{code}' is already taken."));
         }
 
-        var company = new Company
-        {
-            Name = request.Name.Trim(),
-            Code = code,
-            BusinessType = request.BusinessType,
-            DefaultLanguage = language,
-            LogoUrl = request.LogoUrl,
-        };
-        db.Add(company);
-        db.Add(new Branch { TenantId = company.Id, Name = "Head office", IsHeadOffice = true });
-        memberships.AddOwner(company.Id, context.UserId!.Value);
-        await db.SaveChangesAsync(ct);
+        company.Name = request.Name.Trim();
+        company.Code = code;
+        company.BusinessType = request.BusinessType;
+        company.DefaultLanguage = language;
+        company.LogoUrl = request.LogoUrl;
+        company.ContactPerson = request.ContactPerson?.Trim();
+        company.MobileNumber = request.MobileNumber!.Trim();
+        company.WhatsAppNumber = request.WhatsAppNumber?.Trim();
+        company.EmailAddress = request.EmailAddress!.Trim();
+        company.Website = request.Website?.Trim();
+        company.CountryCode = request.CountryCode!.Trim().ToUpperInvariant();
+        company.StateRegion = request.StateRegion?.Trim();
+        company.City = request.City?.Trim();
+        company.AddressLine1 = request.AddressLine1?.Trim();
+        company.AddressLine2 = request.AddressLine2?.Trim();
+        company.PostalCode = request.PostalCode?.Trim();
+        company.BaseCurrency = request.BaseCurrency!.Trim().ToUpperInvariant();
+        company.TaxType = request.TaxType;
+        company.TaxRegistrationNumber = request.TaxType == "NoTax" ? null : request.TaxRegistrationNumber?.Trim();
+        company.DefaultTaxRate = request.TaxType == "NoTax" ? null : request.DefaultTaxRate;
+        company.TaxInclusivePricing = request.TaxInclusivePricing;
 
-        var response = new MyCompanyResponse(
-            company.Id, company.Name, company.Code, company.BusinessType, company.Plan, company.Status,
-            company.LogoUrl, company.DefaultLanguage, "Owner", ActiveAppCount: 0, ActiveUserCount: 1);
-        return TypedResults.Created($"/api/companies/{company.Id}", response);
+        var branch = new Branch
+        {
+            TenantId = company.Id,
+            Name = request.BranchName!.Trim(),
+            Code = request.BranchCode!.Trim().ToUpperInvariant(),
+            IsHeadOffice = true,
+        };
+        var financialYearStart = request.FinancialYearStartDate!.Value;
+        var financialYearEnd = request.FinancialYearEndDate!.Value;
+        var financialYear = new FinancialYear
+        {
+            TenantId = company.Id,
+            Name = financialYearStart.Year == financialYearEnd.Year
+                ? financialYearStart.Year.ToString()
+                : $"{financialYearStart.Year}-{financialYearEnd.Year}",
+            StartDate = financialYearStart,
+            EndDate = financialYearEnd,
+            IsDefault = true,
+        };
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        try
+        {
+            db.Add(company);
+            db.Add(branch);
+            db.Add(financialYear);
+            var initialSeries = VoucherSeriesDefaults.CreateForBranch(branch.Id, financialYear.Id);
+            foreach (var series in initialSeries) series.TenantId = company.Id;
+            db.AddRange(initialSeries);
+            memberships.AddOwner(company.Id, context.UserId!.Value);
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+
+            var response = new MyCompanyResponse(
+                company.Id, company.Name, company.Code, company.BusinessType, company.Plan, company.Status,
+                company.LogoUrl, company.DefaultLanguage, "Owner", ActiveAppCount: 0, ActiveUserCount: 1);
+            return TypedResults.Created($"/api/companies/{company.Id}", response);
+        }
+        catch (DbUpdateException)
+        {
+            return TypedResults.Conflict(TypedResults.Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Company setup conflicts with existing data. Refresh and retry."));
+        }
     }
 }
