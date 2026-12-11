@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, ApiError } from '@/shared/api/client'
+import { useTranslation } from 'react-i18next'
+import { api } from '@/shared/api/client'
+import { useSession } from '@/shared/api/session'
 import type { NavigationScreen } from './types'
 
 type NavigationContextValue = {
@@ -18,8 +20,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
   const [loadingScreens, setLoadingScreens] = useState(true)
   const [registryError, setRegistryError] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const { t } = useTranslation('shell')
+  // The list depends on the signed-in user and company (permissions): load it again when they change.
+  const session = useSession()
+  const scope = session ? `${session.userId}:${session.companyId ?? ''}` : null
 
   useEffect(() => {
+    if (!scope) return
     let active = true
     api.get<NavigationScreen[]>('/navigation/screens').then(items => {
       if (active) {
@@ -27,12 +34,13 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
         setRegistryError('')
       }
     }).catch(reason => {
-      if (active) setRegistryError(`Could not load the navigation registry${reason instanceof ApiError ? ` (HTTP ${reason.status})` : ''}.`)
+      if (active) setRegistryError(t('search.registryError'))
+      console.warn('[navigation] screen list failed', reason)
     }).finally(() => {
       if (active) setLoadingScreens(false)
     })
     return () => { active = false }
-  }, [])
+  }, [scope, t])
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {
