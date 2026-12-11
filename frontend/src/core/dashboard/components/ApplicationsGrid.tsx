@@ -28,13 +28,13 @@ export function ApplicationsGrid({ company, apps, loading, query = '', onClearQu
     <section aria-labelledby={headingId}>
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 id={headingId} className="text-lg font-bold text-ink">
+          <h2 id={headingId} className="text-base font-bold text-ink">
             {t('apps.title')}
           </h2>
-          {company && <span className="text-xs text-muted">{t('apps.forCompany', { name: company.name })}</span>}
+          {company && <span className="text-[11px] text-muted">{t('apps.forCompany', { name: company.name })}</span>}
         </div>
         {!loading && (
-          <p className="text-xs text-muted" aria-live="polite">
+          <p className="text-[11px] text-muted" aria-live="polite">
             {q
               ? t('apps.searchResults', { count: visible.length, query: query.trim() })
               : t('apps.summary', { count: enabled.length })}

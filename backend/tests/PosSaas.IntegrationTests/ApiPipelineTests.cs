@@ -53,7 +53,7 @@ public class ApiPipelineTests(PostgresFixture fixture) : IClassFixture<PostgresF
     }
 
     [Theory]
-    [InlineData("supermarket")]
+    [InlineData("retail-pos")]
     [InlineData("restaurant")]
     [InlineData("gym")]
     [InlineData("waiter")]

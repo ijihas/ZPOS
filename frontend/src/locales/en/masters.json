@@ -1,0 +1,97 @@
+{
+  "breadcrumb": "Master",
+  "unknown": "Unknown master type.",
+  "description": "View and manage {{plural}}.",
+  "add": "Add {{name}}",
+  "all": "All {{plural}}",
+  "records_one": "{{count}} record",
+  "records_other": "{{count}} records",
+  "search": "Search {{name}}",
+  "statusFilter": "Filter {{plural}} by status",
+  "allStatuses": "All statuses",
+  "status": {
+    "Active": "Active",
+    "Inactive": "Inactive"
+  },
+  "loading": "Loading…",
+  "error": "Something went wrong. Try again.",
+  "empty": "No {{plural}} yet. Use the add button to create one.",
+  "noMatches": "Nothing matches your search.",
+  "showing": "Showing {{shown}} of {{total}} records",
+  "types": {
+    "company": {
+      "name": "Company",
+      "plural": "Companies"
+    },
+    "branch": {
+      "name": "Branch",
+      "plural": "Branches"
+    },
+    "supplier": {
+      "name": "Supplier",
+      "plural": "Suppliers"
+    },
+    "category": {
+      "name": "Category",
+      "plural": "Categories"
+    },
+    "stock-location": {
+      "name": "Stock Location",
+      "plural": "Stock Locations"
+    }
+  },
+  "columns": {
+    "code": "Code",
+    "companyName": "Company Name",
+    "vatNumber": "VAT Number",
+    "status": "Status",
+    "branchName": "Branch Name",
+    "company": "Company",
+    "location": "Location",
+    "supplierName": "Supplier Name",
+    "contact": "Contact",
+    "phone": "Phone",
+    "categoryName": "Category Name",
+    "parentCategory": "Parent Category",
+    "itemCount": "Item Count",
+    "locationName": "Location Name",
+    "branch": "Branch",
+    "type": "Type"
+  },
+  "locationTypes": {
+    "Store": "Store",
+    "Warehouse": "Warehouse",
+    "Shelf": "Shelf",
+    "Transit": "In transit",
+    "Other": "Other"
+  },
+  "fields": {
+    "name": "Name",
+    "code": "Code",
+    "address": "Address / location",
+    "phone": "Phone",
+    "contactPerson": "Contact person",
+    "email": "Email",
+    "taxNumber": "Tax / VAT number",
+    "paymentTermsDays": "Payment terms (days)",
+    "openingBalance": "Opening balance",
+    "nameAr": "Arabic name",
+    "parentId": "Parent category",
+    "branchId": "Branch",
+    "type": "Type",
+    "active": "Active"
+  },
+  "placeholders": {
+    "autoCode": "Generated when left empty",
+    "noParent": "None (top level)",
+    "chooseBranch": "Choose a branch"
+  },
+  "dialog": {
+    "addTitle": "Add {{name}}",
+    "editTitle": "Edit {{name}}",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete"
+  }
+}

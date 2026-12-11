@@ -1,15 +1,12 @@
-// Auth endpoints under /api/auth: register, login (user token) and select-company (company token). Placeholder logic.
+// Endpoints: /api/auth (signup, login, refresh, logout, select-company, pin-login, me), /api/staff and /api/roles.
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using PosSaas.Identity.Application;
-using PosSaas.Identity.Domain;
-using PosSaas.Infrastructure.Persistence;
-using PosSaas.Infrastructure.Security;
 using PosSaas.SharedKernel;
+using PosSaas.SharedKernel.Http;
+using PosSaas.SharedKernel.Permissions;
+using PosSaas.SharedKernel.Security;
 
 namespace PosSaas.Identity.Endpoints;
 
@@ -17,71 +14,83 @@ internal static class IdentityEndpoints
 {
     public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/auth").WithTags("Auth");
+        var auth = endpoints.MapGroup("/api/auth").WithTags("Auth");
 
-        group.MapPost("/register", Register).AllowAnonymous();
-        group.MapPost("/login", Login).AllowAnonymous();
-        group.MapPost("/select-company", SelectCompany).RequireAuthorization();
+        auth.MapPost("/signup", async (SignupRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.SignupAsync(request, ct)).ToSession(http))
+            .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
+        auth.MapPost("/login", async (LoginRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.LoginAsync(request, ct)).ToSession(http))
+            .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
+        auth.MapPost("/refresh", async (AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.RefreshAsync(RefreshCookie.Read(http), ct)).ToSession(http, clearOnFailure: true))
+            .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
+        auth.MapPost("/logout", async (AuthService service, HttpContext http, CancellationToken ct) =>
+            {
+                await service.LogoutAsync(RefreshCookie.Read(http), ct);
+                RefreshCookie.Clear(http);
+                return TypedResults.NoContent();
+            })
+            .AllowAnonymous();
+        // Phase 2 stub: always 202 for a well-formed email; the reset email comes with the mail service.
+        auth.MapPost("/forgot-password", async (ForgotPasswordRequest request, PasswordResetService service, CancellationToken ct) =>
+                await service.RequestResetAsync(request, ct) is { IsFailure: true } failed ? failed.Error.ToProblem() : (IResult)TypedResults.Accepted((string?)null))
+            .AllowAnonymous().RequireRateLimiting(RateLimitPolicies.Auth);
+        auth.MapPost("/select-company", async (SelectCompanyRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.SelectCompanyAsync(request, RefreshCookie.Read(http), ct)).ToSession(http))
+            .RequireAuthorization();
+        auth.MapGet("/me", async (AuthService service, CancellationToken ct) => (await service.MeAsync(ct)).ToHttp())
+            .RequireAuthorization();
+
+        // POS quick switch: the device already holds a company token for a branch.
+        auth.MapGet("/pin-users", async (AuthService service, CancellationToken ct) => (await service.PinUsersAsync(ct)).ToHttp())
+            .RequireAuthorization(AuthPolicies.CompanySelected);
+        auth.MapPost("/pin-login", async (PinLoginRequest request, AuthService service, HttpContext http, CancellationToken ct) =>
+                (await service.PinLoginAsync(request, RefreshCookie.Read(http), ct)).ToSession(http))
+            .RequireAuthorization(AuthPolicies.CompanySelected).RequireRateLimiting(RateLimitPolicies.Auth);
+        auth.MapPut("/me/pin", async (SetPinRequest request, StaffService staff, CancellationToken ct) =>
+                await staff.MyMembershipIdAsync(ct) is { } id
+                    ? (await staff.SetPinAsync(id, request, selfOnly: true, ct)).ToHttp()
+                    : StaffService.NotFound.ToProblem())
+            .RequireAuthorization(AuthPolicies.CompanySelected);
+
+        var staffGroup = endpoints.MapGroup("/api/staff").WithTags("Staff").RequirePermission(IdentityPermissions.UsersManage);
+
+        staffGroup.MapGet("/", async (StaffService service, CancellationToken ct) => TypedResults.Ok(await service.ListAsync(ct)));
+        staffGroup.MapPost("/", async (CreateStaffRequest request, StaffService service, CancellationToken ct) =>
+            (await service.CreateAsync(request, ct)).ToCreated(s => $"/api/staff/{s.MembershipId}"));
+        staffGroup.MapPut("/{id:guid}", async (Guid id, UpdateStaffRequest request, StaffService service, CancellationToken ct) =>
+            (await service.UpdateAsync(id, request, ct)).ToHttp());
+        staffGroup.MapPost("/{id:guid}/deactivate", async (Guid id, StaffService service, CancellationToken ct) =>
+            (await service.DeactivateAsync(id, ct)).ToHttp());
+        staffGroup.MapPost("/{id:guid}/reactivate", async (Guid id, StaffService service, CancellationToken ct) =>
+            (await service.ReactivateAsync(id, ct)).ToHttp());
+        staffGroup.MapPut("/{id:guid}/pin", async (Guid id, SetPinRequest request, StaffService service, CancellationToken ct) =>
+            (await service.SetPinAsync(id, request, selfOnly: false, ct)).ToHttp());
+
+        var roles = endpoints.MapGroup("/api/roles").WithTags("Roles").RequireAuthorization(AuthPolicies.CompanySelected);
+
+        roles.MapGet("/", async (RoleService service, CancellationToken ct) => TypedResults.Ok(await service.ListAsync(ct)));
+        roles.MapGet("/permissions", (RoleService service) => TypedResults.Ok(service.Catalogue()));
+        roles.MapPut("/{id:guid}/permissions", async (Guid id, UpdateRolePermissionsRequest request, RoleService service, CancellationToken ct) =>
+                (await service.UpdatePermissionsAsync(id, request, ct)).ToHttp())
+            .RequirePermission(IdentityPermissions.RolesManage);
+        roles.MapPut("/{id:guid}/discount", async (Guid id, UpdateRoleDiscountRequest request, RoleService service, CancellationToken ct) =>
+                (await service.UpdateDiscountAsync(id, request, ct)).ToHttp())
+            .RequirePermission(IdentityPermissions.RolesManage);
 
         return endpoints;
     }
 
-    private static async Task<Results<Ok<TokenResponse>, ValidationProblem, Conflict<ProblemHttpResult>>> Register(
-        RegisterRequest request, AppDbContext db, IPasswordHasher<User> hasher, ITokenService tokens, CancellationToken ct)
+    /// <summary>200 with the token body and the refresh cookie set; on failure the problem (and, for refresh, a cleared cookie).</summary>
+    private static IResult ToSession(this Result<AuthTokensResponse> result, HttpContext http, bool clearOnFailure = false)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
+        if (result.IsFailure)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["credentials"] = ["Email is required and password must be at least 8 characters."],
-            });
+            if (clearOnFailure) RefreshCookie.Clear(http);
+            return result.Error.ToProblem();
         }
-
-        var email = request.Email.Trim().ToLowerInvariant();
-        if (await db.Set<User>().AnyAsync(u => u.Email == email, ct))
-        {
-            return TypedResults.Conflict(TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: "Email is already registered."));
-        }
-
-        var user = new User { Email = email, DisplayName = request.DisplayName.Trim() };
-        user.PasswordHash = hasher.HashPassword(user, request.Password);
-        db.Add(user);
-        await db.SaveChangesAsync(ct);
-
-        return TypedResults.Ok(UserToken(user.Id, tokens));
+        RefreshCookie.Write(http, result.Value);
+        return TypedResults.Ok(result.Value);
     }
-
-    private static async Task<Results<Ok<TokenResponse>, UnauthorizedHttpResult>> Login(
-        LoginRequest request, AppDbContext db, IPasswordHasher<User> hasher, ITokenService tokens, CancellationToken ct)
-    {
-        var email = request.Email.Trim().ToLowerInvariant();
-        var user = await db.Set<User>().FirstOrDefaultAsync(u => u.Email == email && u.IsActive, ct);
-        if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        return TypedResults.Ok(UserToken(user.Id, tokens));
-    }
-
-    private static async Task<Results<Ok<TokenResponse>, ProblemHttpResult>> SelectCompany(
-        SelectCompanyRequest request, ITenantContext context, CompanyAccessService access, ITokenService tokens, CancellationToken ct)
-    {
-        var userId = context.UserId!.Value;
-        var permissions = await access.GetPermissionsAsync(userId, request.CompanyId, ct);
-        if (permissions is null)
-        {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status403Forbidden,
-                title: "Not a member of this company",
-                detail: "You are not an active member of the selected company, or the company is suspended.");
-        }
-
-        // TODO: include the user's default branch (head office) as branch_id.
-        var token = tokens.CreateAccessToken(new TokenRequest(userId, request.CompanyId, Permissions: permissions));
-        return TypedResults.Ok(new TokenResponse(token, userId, request.CompanyId, permissions));
-    }
-
-    private static TokenResponse UserToken(Guid userId, ITokenService tokens) =>
-        new(tokens.CreateAccessToken(new TokenRequest(userId)), userId, null, []);
 }

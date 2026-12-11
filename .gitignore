@@ -36,3 +36,9 @@ Thumbs.db
 .env.*
 !.env.example
 appsettings.*.local.json
+
+# ---- dotnet publish output ----
+publish/
+
+# Uploaded files (local file storage)
+App_Data/

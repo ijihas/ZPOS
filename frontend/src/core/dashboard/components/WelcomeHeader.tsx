@@ -15,8 +15,8 @@ export function WelcomeHeader({ name }: { name: string }) {
   return (
     <motion.div {...fadeUp(0)} className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-[22px] leading-7 font-bold tracking-tight text-ink sm:text-[26px] sm:leading-8">{t('welcome.title', { name })}</h1>
-        <p className="mt-1 text-[13px] text-muted sm:text-sm">{t('welcome.subtitle')}</p>
+        <h1 className="text-[20px] leading-6 font-bold tracking-tight text-ink sm:text-[23px] sm:leading-7">{t('welcome.title', { name })}</h1>
+        <p className="mt-1 text-xs text-muted sm:text-[13px]">{t('welcome.subtitle')}</p>
       </div>
       <p className="flex items-center gap-1.5 text-xs text-muted">
         <Calendar size={14} strokeWidth={1.75} aria-hidden="true" />

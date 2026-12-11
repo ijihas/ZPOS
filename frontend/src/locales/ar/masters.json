@@ -1,0 +1,101 @@
+{
+  "breadcrumb": "البيانات الأساسية",
+  "unknown": "نوع بيانات غير معروف.",
+  "description": "عرض وإدارة {{plural}}.",
+  "add": "إضافة {{name}}",
+  "all": "كل {{plural}}",
+  "records_zero": "لا توجد سجلات",
+  "records_one": "سجل واحد",
+  "records_two": "سجلان",
+  "records_few": "{{count}} سجلات",
+  "records_many": "{{count}} سجلًا",
+  "records_other": "{{count}} سجل",
+  "search": "البحث في {{name}}",
+  "statusFilter": "تصفية {{plural}} حسب الحالة",
+  "allStatuses": "كل الحالات",
+  "status": {
+    "Active": "نشط",
+    "Inactive": "غير نشط"
+  },
+  "loading": "جارٍ التحميل…",
+  "error": "حدث خطأ. حاول مرة أخرى.",
+  "empty": "لا توجد {{plural}} بعد. استخدم زر الإضافة لإنشاء واحد.",
+  "noMatches": "لا توجد نتائج مطابقة.",
+  "showing": "عرض {{shown}} من {{total}} سجل",
+  "types": {
+    "company": {
+      "name": "شركة",
+      "plural": "الشركات"
+    },
+    "branch": {
+      "name": "فرع",
+      "plural": "الفروع"
+    },
+    "supplier": {
+      "name": "مورّد",
+      "plural": "الموردون"
+    },
+    "category": {
+      "name": "فئة",
+      "plural": "الفئات"
+    },
+    "stock-location": {
+      "name": "موقع مخزون",
+      "plural": "مواقع المخزون"
+    }
+  },
+  "columns": {
+    "code": "الرمز",
+    "companyName": "اسم الشركة",
+    "vatNumber": "الرقم الضريبي",
+    "status": "الحالة",
+    "branchName": "اسم الفرع",
+    "company": "الشركة",
+    "location": "الموقع",
+    "supplierName": "اسم المورّد",
+    "contact": "جهة الاتصال",
+    "phone": "الهاتف",
+    "categoryName": "اسم الفئة",
+    "parentCategory": "الفئة الرئيسية",
+    "itemCount": "عدد الأصناف",
+    "locationName": "اسم الموقع",
+    "branch": "الفرع",
+    "type": "النوع"
+  },
+  "locationTypes": {
+    "Store": "المعرض",
+    "Warehouse": "المستودع",
+    "Shelf": "الرف",
+    "Transit": "قيد النقل",
+    "Other": "أخرى"
+  },
+  "fields": {
+    "name": "الاسم",
+    "code": "الرمز",
+    "address": "العنوان / الموقع",
+    "phone": "الهاتف",
+    "contactPerson": "جهة الاتصال",
+    "email": "البريد الإلكتروني",
+    "taxNumber": "الرقم الضريبي",
+    "paymentTermsDays": "مدة السداد (أيام)",
+    "openingBalance": "الرصيد الافتتاحي",
+    "nameAr": "الاسم بالعربية",
+    "parentId": "الفئة الرئيسية",
+    "branchId": "الفرع",
+    "type": "النوع",
+    "active": "نشط"
+  },
+  "placeholders": {
+    "autoCode": "يُنشأ تلقائيًا إذا تُرك فارغًا",
+    "noParent": "بدون (المستوى الأعلى)",
+    "chooseBranch": "اختر فرعًا"
+  },
+  "dialog": {
+    "addTitle": "إضافة {{name}}",
+    "editTitle": "تعديل {{name}}",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…",
+    "cancel": "إلغاء",
+    "delete": "حذف"
+  }
+}

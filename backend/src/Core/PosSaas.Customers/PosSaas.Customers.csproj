@@ -8,6 +8,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
     <ProjectReference Include="..\..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
+    <ProjectReference Include="..\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
+    <ProjectReference Include="..\PosSaas.Tax\PosSaas.Tax.csproj" />
   </ItemGroup>
 
 </Project>

@@ -63,7 +63,7 @@ public class ArchitectureTests
     }
 
     [Theory]
-    [InlineData("PosSaas.Modules.Supermarket")]
+    [InlineData("PosSaas.Modules.RetailPos")]
     [InlineData("PosSaas.Modules.Restaurant")]
     [InlineData("PosSaas.Modules.Gym")]
     [InlineData("PosSaas.Modules.Waiter")]

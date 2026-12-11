@@ -3,8 +3,9 @@
 ## Product
 BusinessHub: multi-tenant SaaS for small retailers and service shops in India and the GCC.
 The product spec is `docs/PRODUCT_SPEC.md`, the build plan is `docs/BUILD_PROMPTS.md`, and architecture
-decisions are logged in `docs/DECISIONS.md`. **Laundry** is the MVP application; Supermarket, Restaurant,
-Waiter, Gym, Van Sales and CRM are registered "Coming soon" stubs.
+decisions are logged in `docs/DECISIONS.md`. **Inventory & Accounts** is always on for every company (D-022);
+**Laundry** is the MVP application; Retail POS, Restaurant, Waiter, Gym, Van Sales and CRM are registered
+"Coming soon" stubs.
 
 ## Shape: modular monolith
 One deployable ASP.NET Core API (`PosSaas.Api`) hosts every module in-process. Each module
@@ -15,19 +16,20 @@ domain, EF Core mappings, endpoints (`/api/<key>/...`) and permission keys.
 |---|---|---|
 | Shared kernel | `PosSaas.SharedKernel` | nothing |
 | Infrastructure | `PosSaas.Infrastructure` | SharedKernel |
-| Core | Tenancy, Identity, ModuleRegistry, Catalog, Customers, Orders, Sync, Reports | SharedKernel, Infrastructure |
-| Application modules | Laundry (MVP); stubs: Supermarket, Restaurant, Gym, Waiter, VanSales, Crm | + Core (stubs: SharedKernel only); never other modules |
+| Core | Tenancy, Identity, ModuleRegistry, Subscriptions, Catalog, Customers, Orders, Sync, Reports | SharedKernel, Infrastructure |
+| Application modules | InventoryAccounts (always on), Laundry (MVP); stubs: RetailPos, Restaurant, Gym, Waiter, VanSales, Crm | + Core (stubs: SharedKernel only); never other modules |
 | Integrations | ZohoCrm | + Core; never modules |
 | Host | `PosSaas.Api` | everything |
 
 Core never references application modules or integrations; extension points are interfaces in
 Core that modules implement (e.g. `ICrmSync` in Customers, implemented by ZohoCrm).
-Core modules may reference each other one way: Identity and ModuleRegistry → Tenancy (Tenancy
-defines `ICompanyMembershipDirectory` / `ICompanyAppStats`, which they implement).
+Core modules may reference each other one way: Identity, ModuleRegistry and Subscriptions → Tenancy
+(Tenancy defines the ports `ICompanyMembershipDirectory`, `ICompanyAppStats` / `ICompanyModuleActivator` and
+`ICompanySubscriptions`, which they implement; see DECISIONS D-009).
 `tests/PosSaas.UnitTests/ArchitectureTests.cs` guards these rules.
 
 ## Companies, users and tenancy
-- The tenant is a **Company** (`tenancy.companies`: code, business type, plan, status, default
+- The tenant is a **Company** (`tenancy.companies`: code, optional industry, country, currency, timezone, tax mode, status, default
   language en/ar) with **Branches**, one of which is the head office.
 - One shared **PostgreSQL 17** database; each module maps its tables into its own schema.
 - Every company-owned row inherits `BaseEntity` (Id, TenantId = CompanyId, CreatedAt, UpdatedAt,
@@ -44,10 +46,11 @@ defines `ICompanyMembershipDirectory` / `ICompanyAppStats`, which they implement
   `company-selected` policy.
 
 ## Applications (module registry)
-- `module_definitions` is the seeded catalogue: supermarket, restaurant, laundry, gym, waiter
-  (requires restaurant), van-sales, crm — each with i18n name/description keys, icon, colour,
-  required modules, minimum plan (placeholder until the Plan entity, Phase 1) and `IsComingSoon`.
-  Only laundry can be enabled; the others return `409 module.coming_soon` (DECISIONS D-006).
+- `module_definitions` is the seeded catalogue, in launcher order: inventory-accounts (always on), laundry,
+  retail-pos, restaurant, waiter (requires restaurant), gym, van-sales, crm — each with i18n name/description keys,
+  icon, colour, required modules (the business apps require inventory-accounts), `IsComingSoon` and `IsAlwaysOn`.
+  Inventory & Accounts is active for every company and cannot be disabled (`module.always_on`); Laundry can be
+  set up; the others return `409 module.coming_soon` (DECISIONS D-006, D-022).
 - `company_modules` holds each company's status (no row = NotEnabled, Active, Disabled).
   `POST /api/modules/{key}/enable` checks plan and dependencies ("Requires Restaurant POS");
   `/disable` is refused while an active module depends on it.

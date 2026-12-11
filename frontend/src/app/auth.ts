@@ -1,10 +1,9 @@
-// Auth context shape and hook; the provider lives in providers.tsx.
+// Auth context shape and hook; the provider lives in providers.tsx (backed by the session in shared/api/session).
 import { createContext, useContext } from 'react'
 
 export type AuthState = {
   token: string | null
   isAuthenticated: boolean
-  signIn: (token: string) => void
   signOut: () => void
 }
 

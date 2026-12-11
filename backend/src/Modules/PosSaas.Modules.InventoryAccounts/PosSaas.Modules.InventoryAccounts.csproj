@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application module "inventory-accounts" (Inventory &amp; Accounts, spec 5.12): always on. Inventory in Phase 4,
+       accounts in Phase 5. Uses Core: Tenancy (branches, company, tax context, numbering) and the tax engine. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
+    <ProjectReference Include="..\..\Core\PosSaas.Tax\PosSaas.Tax.csproj" />
+    <ProjectReference Include="..\..\Core\PosSaas.Customers\PosSaas.Customers.csproj" />
+  </ItemGroup>
+
+</Project>

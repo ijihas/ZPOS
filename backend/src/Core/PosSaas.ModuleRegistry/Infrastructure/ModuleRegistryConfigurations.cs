@@ -18,7 +18,6 @@ internal sealed class ModuleDefinitionConfiguration : IEntityTypeConfiguration<M
         builder.Property(e => e.DescriptionKey).HasMaxLength(128).IsRequired();
         builder.Property(e => e.Icon).HasMaxLength(64).IsRequired();
         builder.Property(e => e.Color).HasMaxLength(16).IsRequired();
-        builder.Property(e => e.MinimumPlan).HasConversion<string>().HasMaxLength(16);
         builder.HasData(ModuleCatalogue.All);
     }
 }
@@ -31,7 +30,7 @@ internal sealed class CompanyModuleConfiguration : IEntityTypeConfiguration<Comp
         builder.ConfigureBase();
         builder.Property(e => e.ModuleKey).HasMaxLength(64).IsRequired();
         builder.Property(e => e.Status).HasConversion<string>().HasMaxLength(16);
-        builder.HasIndex(e => new { e.TenantId, e.ModuleKey }).IsUnique();
+        builder.HasIndex(e => new { e.TenantId, e.ModuleKey }).IsUnique().HasFilter("NOT \"IsDeleted\"");
         builder.HasOne<ModuleDefinition>().WithMany().HasForeignKey(e => e.ModuleKey).OnDelete(DeleteBehavior.Restrict);
     }
 }

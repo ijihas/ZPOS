@@ -1,10 +1,11 @@
-// Permission keys owned by the "module-registry" module (granted to roles, checked on endpoints).
+// Permission keys owned by the module registry, with their default roles (spec 4.3).
+using PosSaas.SharedKernel.Permissions;
+
 namespace PosSaas.ModuleRegistry;
 
 public static class ModuleRegistryPermissions
 {
-    public const string Install = "module-registry.install";
-    public const string Uninstall = "module-registry.uninstall";
+    public const string ModulesManage = "modules.manage";
 
-    public static readonly IReadOnlyList<string> All = [Install, Uninstall];
+    public static readonly PermissionDefinition[] Definitions = [new(ModulesManage, "modules", [])];
 }

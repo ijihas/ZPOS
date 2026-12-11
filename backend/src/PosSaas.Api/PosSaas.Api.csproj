@@ -15,21 +15,31 @@
     <ProjectReference Include="..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
     <ProjectReference Include="..\PosSaas.Infrastructure\PosSaas.Infrastructure.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Tenancy\PosSaas.Tenancy.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Accounting\PosSaas.Accounting.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Inventory\PosSaas.Inventory.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Taxes\PosSaas.Taxes.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Identity\PosSaas.Identity.csproj" />
     <ProjectReference Include="..\Core\PosSaas.ModuleRegistry\PosSaas.ModuleRegistry.csproj" />
+    <ProjectReference Include="..\Core\PosSaas.Subscriptions\PosSaas.Subscriptions.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Catalog\PosSaas.Catalog.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Customers\PosSaas.Customers.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Orders\PosSaas.Orders.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Sync\PosSaas.Sync.csproj" />
     <ProjectReference Include="..\Core\PosSaas.Reports\PosSaas.Reports.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Laundry\PosSaas.Modules.Laundry.csproj" />
-    <ProjectReference Include="..\Modules\PosSaas.Modules.Supermarket\PosSaas.Modules.Supermarket.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.InventoryAccounts\PosSaas.Modules.InventoryAccounts.csproj" />
+    <ProjectReference Include="..\Modules\PosSaas.Modules.RetailPos\PosSaas.Modules.RetailPos.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Restaurant\PosSaas.Modules.Restaurant.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Gym\PosSaas.Modules.Gym.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Waiter\PosSaas.Modules.Waiter.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.VanSales\PosSaas.Modules.VanSales.csproj" />
     <ProjectReference Include="..\Modules\PosSaas.Modules.Crm\PosSaas.Modules.Crm.csproj" />
     <ProjectReference Include="..\Integrations\PosSaas.Integrations.ZohoCrm\PosSaas.Integrations.ZohoCrm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WithCulture=false keeps errors.ar.json in the main assembly instead of a satellite assembly. -->
+    <EmbeddedResource Include="Localization\errors.*.json" WithCulture="false" />
   </ItemGroup>
 
 </Project>

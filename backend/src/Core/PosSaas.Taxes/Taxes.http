@@ -1,0 +1,115 @@
+@baseUrl = http://localhost:5045/api/taxes
+@token = replace-with-company-selected-bearer-token
+
+### List tax masters
+GET {{baseUrl}}/
+Authorization: Bearer {{token}}
+
+### List seeded company categories
+GET {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+
+### Create a category
+POST {{baseUrl}}/categories
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "LOCAL",
+  "name": "Local Supplies",
+  "description": "Locally supplied goods and services."
+}
+
+### Update a category
+PUT {{baseUrl}}/categories/{{categoryId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Local Supplies",
+  "description": "Locally supplied goods and services.",
+  "isActive": true
+}
+
+### Get a tax master
+GET {{baseUrl}}/{{taxId}}
+Authorization: Bearer {{token}}
+
+### List effective-dated rate versions
+GET {{baseUrl}}/{{taxId}}/versions
+Authorization: Bearer {{token}}
+
+### Create a tax master
+POST {{baseUrl}}/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "VAT-STD",
+  "name": "Standard VAT",
+  "countryCode": "GB",
+  "type": "Vat",
+  "rate": 20,
+  "effectiveFrom": "2026-01-01",
+  "effectiveTo": null,
+  "isInclusive": false,
+  "isActive": true,
+  "categoryIds": ["{{categoryId}}"],
+  "calculationRows": [
+    {
+      "rowNumber": 1,
+      "componentName": "VAT",
+      "type": "OutputTax",
+      "accountCode": "TAX-PAYABLE",
+      "percentage": 20,
+      "calculationBase": "NetAmount"
+    }
+  ]
+}
+
+### Update tax metadata or add a new rate effective date
+PUT {{baseUrl}}/{{taxId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "code": "VAT-STD",
+  "name": "Standard VAT",
+  "countryCode": "GB",
+  "type": "Vat",
+  "rate": 20,
+  "effectiveFrom": "2026-01-01",
+  "effectiveTo": null,
+  "isInclusive": false,
+  "isActive": true,
+  "categoryIds": ["{{categoryId}}"],
+  "calculationRows": [
+    {
+      "rowNumber": 1,
+      "componentName": "VAT",
+      "type": "OutputTax",
+      "accountCode": "TAX-PAYABLE",
+      "percentage": 20,
+      "calculationBase": "NetAmount"
+    }
+  ]
+}
+
+### Calculate tax
+POST {{baseUrl}}/calculate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "taxId": "{{taxId}}",
+  "transactionDate": "2026-01-15",
+  "netAmount": 100,
+  "grossAmount": 120,
+  "itemQuantity": 1,
+  "fixedAmount": 0,
+  "purchaseCost": 0,
+  "sellingPrice": 0,
+  "isEligibleForMarginScheme": false,
+  "profitMarginBasis": "GrossMarginOnSellingPrice",
+  "currencyScale": 2
+}

@@ -28,17 +28,17 @@ export function AppCard({ app, index }: Props) {
           <Icon size={18} strokeWidth={1.75} />
         </span>
         <div className="min-w-0">
-          <h3 className="text-[15px] leading-5 font-semibold text-ink">{name}</h3>
-          <p className="mt-0.5 line-clamp-2 text-xs text-muted">{t(`apps.${app.key}.description`)}</p>
+          <h3 className="text-sm leading-5 font-semibold text-ink">{name}</h3>
+          <p className="mt-0.5 line-clamp-2 text-[11px] text-muted">{t(`apps.${app.key}.description`)}</p>
         </div>
       </div>
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-3">
         <StatusBadge tone="success" label={t(`status.${app.status}`)} />
         <Link
-          to={`/apps/${app.key}`}
+          to={app.key === 'supermarket' ? '/supermarket' : `/apps/${app.key}`}
           aria-label={`${t('apps.open')}: ${name}`}
-          className="focus-ring inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-brand-600 hover:text-brand-700"
+          className="focus-ring inline-flex items-center gap-1 rounded-md text-xs font-medium text-brand-600 hover:text-brand-700"
         >
           {t('apps.open')}
           <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" className="rtl:-scale-x-100" />

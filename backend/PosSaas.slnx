@@ -5,14 +5,19 @@
     <Project Path="src/PosSaas.SharedKernel/PosSaas.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/Core/">
+    <Project Path="src/Core/PosSaas.Accounting/PosSaas.Accounting.csproj" />
     <Project Path="src/Core/PosSaas.Catalog/PosSaas.Catalog.csproj" />
     <Project Path="src/Core/PosSaas.Customers/PosSaas.Customers.csproj" />
     <Project Path="src/Core/PosSaas.Identity/PosSaas.Identity.csproj" />
+    <Project Path="src/Core/PosSaas.Inventory/PosSaas.Inventory.csproj" />
     <Project Path="src/Core/PosSaas.ModuleRegistry/PosSaas.ModuleRegistry.csproj" />
     <Project Path="src/Core/PosSaas.Orders/PosSaas.Orders.csproj" />
     <Project Path="src/Core/PosSaas.Reports/PosSaas.Reports.csproj" />
+    <Project Path="src/Core/PosSaas.Subscriptions/PosSaas.Subscriptions.csproj" />
+    <Project Path="src/Core/PosSaas.Tax/PosSaas.Tax.csproj" />
     <Project Path="src/Core/PosSaas.Sync/PosSaas.Sync.csproj" />
     <Project Path="src/Core/PosSaas.Tenancy/PosSaas.Tenancy.csproj" />
+    <Project Path="src/Core/PosSaas.Taxes/PosSaas.Taxes.csproj" />
   </Folder>
   <Folder Name="/src/Integrations/">
     <Project Path="src/Integrations/PosSaas.Integrations.ZohoCrm/PosSaas.Integrations.ZohoCrm.csproj" />
@@ -22,7 +27,8 @@
     <Project Path="src/Modules/PosSaas.Modules.Gym/PosSaas.Modules.Gym.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Laundry/PosSaas.Modules.Laundry.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Restaurant/PosSaas.Modules.Restaurant.csproj" />
-    <Project Path="src/Modules/PosSaas.Modules.Supermarket/PosSaas.Modules.Supermarket.csproj" />
+    <Project Path="src/Modules/PosSaas.Modules.InventoryAccounts/PosSaas.Modules.InventoryAccounts.csproj" />
+    <Project Path="src/Modules/PosSaas.Modules.RetailPos/PosSaas.Modules.RetailPos.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.VanSales/PosSaas.Modules.VanSales.csproj" />
     <Project Path="src/Modules/PosSaas.Modules.Waiter/PosSaas.Modules.Waiter.csproj" />
   </Folder>

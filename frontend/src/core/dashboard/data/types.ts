@@ -1,7 +1,8 @@
-// Dashboard data shapes; names mirror the backend (/api/companies/mine, /api/modules) so the mock can be swapped.
+// Dashboard data shapes used by the launcher; dashboardApi maps the API responses (/api/companies/mine, /api/modules) to them.
 export type BusinessType = 'Retail' | 'RetailAndDistribution' | 'Restaurant' | 'Laundry' | 'Gym' | 'Other'
 
-export type Plan = 'Free' | 'Basic' | 'Professional' | 'Enterprise'
+/** The subscription plan key from the server (trial, starter, professional), or "none". */
+export type Plan = string
 
 export type CompanyStatus = 'Active' | 'Suspended'
 
@@ -21,6 +22,8 @@ export type Company = {
   status: CompanyStatus
   activeAppCount: number
   activeUserCount: number
+  /** ISO 4217, e.g. "AED". */
+  currency?: string
 }
 
 /** An application from the catalogue with its status for one company. Name/description come from i18n (apps.<key>). */

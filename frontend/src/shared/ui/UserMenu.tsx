@@ -1,7 +1,10 @@
 // Avatar + name + chevron opening a small menu (Profile, Settings, Sign out); Escape/outside click closes.
+// Sign out ends the session unless the caller handles the items itself (onSelect).
 import { ChevronDown, LogOut, Settings, User } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
+import { AuthContext } from '@/app/auth'
 
 type Props = { name: string; onSelect?: (item: 'profile' | 'settings' | 'signOut') => void }
 
@@ -15,6 +18,9 @@ const initials = (name: string) =>
 
 export function UserMenu({ name, onSelect }: Props) {
   const { t } = useTranslation()
+  // Without an onSelect, Settings opens the settings page and Sign out ends the session.
+  const auth = useContext(AuthContext)
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -81,7 +87,9 @@ export function UserMenu({ name, onSelect }: Props) {
               role="menuitem"
               onClick={() => {
                 setOpen(false)
-                onSelect?.(id)
+                if (onSelect) onSelect(id)
+                else if (id === 'signOut') auth?.signOut()
+                else if (id === 'settings') navigate('/settings')
               }}
               className={`flex w-full items-center gap-2 px-3 py-2 text-start text-[13px] outline-none hover:bg-gray-50 focus-visible:bg-gray-100 ${
                 id === 'signOut' ? 'text-red-600' : 'text-ink'

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Core library: the tax engine (spec 5.2). Pure calculation and reference data, no database or HTTP, so every
+       module can use it and it is fully unit-testable. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\PosSaas.SharedKernel\PosSaas.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

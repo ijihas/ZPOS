@@ -48,7 +48,11 @@
     "Free": "Free",
     "Basic": "Basic",
     "Professional": "Professional",
-    "Enterprise": "Enterprise"
+    "Enterprise": "Enterprise",
+    "trial": "Trial",
+    "starter": "Starter",
+    "professional": "Professional",
+    "none": "No plan"
   },
   "status": {
     "Active": "Active",
@@ -69,8 +73,8 @@
     "clearSearch": "Clear search",
     "open": "Open application",
     "supermarket": {
-      "name": "Supermarket POS",
-      "description": "Checkout, products and retail operations"
+      "name": "Inventory & Accounting",
+      "description": "Manage inventory, stock and accounting operations"
     },
     "restaurant": {
       "name": "Restaurant POS",
